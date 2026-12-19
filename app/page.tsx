@@ -90,6 +90,11 @@ export default async function HomePage() {
     .sort((a, b) => a.diskBytes - b.diskBytes)
     .slice(0, LEADERBOARD_LIMIT);
   const recentFeed = recent.slice(0, RECENT_LIMIT);
+  const rawSample =
+    uniqueReceipts.find((r) => r.pkg === "@modelcontextprotocol/server-filesystem") ??
+    uniqueReceipts[0] ??
+    null;
+  const sampleReceipt = rawSample ? { ...rawSample, cached: true } : null;
 
   return (
     <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-10 px-4 py-12">
@@ -108,7 +113,10 @@ export default async function HomePage() {
         </p>
       </header>
 
-      <ProfileClient enablePypi={process.env.ENABLE_PYPI_V2 === "true"} />
+      <ProfileClient
+        initialReceipt={sampleReceipt}
+        enablePypi={process.env.ENABLE_PYPI_V2 === "true"}
+      />
 
       {uniqueReceipts.length > 0 && (
         <section
