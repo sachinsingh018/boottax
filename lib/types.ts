@@ -1,0 +1,163 @@
+// lib/types.ts
+
+export type Ecosystem = "npm" | "pypi";
+
+export type ReceiptStatus = "MEASURED" | "TIMED_OUT_HEAVY" | "FAILED";
+
+export type InstallHookName =
+  | "preinstall"
+  | "install"
+  | "postinstall"
+  | "setup_py";
+
+export type VerdictTier =
+  | "FEATHERWEIGHT"
+  | "MODERATE"
+  | "HEAVYWEIGHT"
+  | "CHONKY"
+  | "EXTREME";
+
+export interface InstallHook {
+  /** Full package name declaring the hook (preserves @scope/pkg). */
+  pkg: string;
+  hook: InstallHookName;
+  /** Command string truncated to 160 chars for safe storage and display. */
+  command: string;
+}
+
+export interface HeavyDep {
+  /** Full package name, preserving @scope/pkg for scoped npm packages (Fix 2). */
+  name: string;
+  /** Unpacked directory size in bytes via du -sb (or PyPI RECORD sum). */
+  bytes: number;
+  /** Percentage of total installed diskBytes, rounded to 1 decimal place (0..100). */
+  sharePct: number;
+}
+
+export interface Receipt {
+  /** 10-char URL-safe permanent receipt identifier. */
+  id: string;
+  ecosystem: Ecosystem;
+  /** Canonical normalized package name (e.g. "@modelcontextprotocol/server-filesystem"). */
+  pkg: string;
+  /** Original validated package spec (e.g. "@playwright/mcp@0.0.87" or "zod"). */
+  requestedSpec: string;
+  /** Exact installed version or registry-resolved dist-tag version. */
+  resolvedVersion: string;
+  status: ReceiptStatus;
+  verdict: VerdictTier;
+  /** Total unpacked disk footprint in bytes (node_modules or venv site-packages). */
+  diskBytes: number;
+  /** Transitive dependency count excluding the target package itself (direct dep count on fallback). */
+  depCount: number;
+  /** Total regular files written to disk during install (null if unavailable on fallback). */
+  fileCount: number | null;
+  /** Clean-room package install wall-clock duration in milliseconds. */
+  installMs: number;
+  /** Cold require/import check in milliseconds (null if CLI stdio server or fallback). */
+  importMs: number | null;
+  /** Total perceived cold-boot tax: installMs + (importMs ?? 0). */
+  coldBootMs: number;
+  /** Top 5 heaviest dependencies sorted descending by bytes. */
+  topHeavyDeps: HeavyDep[];
+  /** Lifecycle scripts detected across the installed dependency tree. */
+  installHooks: InstallHook[];
+  /** True if installHooks is non-empty OR registry metadata sets hasInstallScript=true. */
+  hasInstallScripts: boolean;
+  /** v2: Unique remote hosts or IP:port targets contacted during install under strace/tcpdump. */
+  egressHosts: string[];
+  /** Luxor microVM boot overhead in ms (reported separately; excluded from installMs). */
+  sandboxBootMs: number | null;
+  /** Human-readable explanation when status === "TIMED_OUT_HEAVY". */
+  fallbackReason: string | null;
+  /** ISO-8601 UTC timestamp of measurement. */
+  createdAt: string;
+  /** Transient API response hint indicating a 24h Redis cache hit. */
+  cached?: boolean;
+}
+
+export type SseStage =
+  | "validating"
+  | "cache_hit"
+  | "waiting_inflight"
+  | "booting_vm"
+  | "installing"
+  | "measuring"
+  | "complete"
+  | "fallback"
+  | "error";
+
+export type ProfileErrorCode =
+  | "INVALID_PACKAGE"
+  | "NOT_FOUND"
+  | "RATE_LIMITED"
+  | "UNSUPPORTED_ECOSYSTEM"
+  | "INTERNAL_ERROR";
+
+export interface SseProgressEvent {
+  stage: SseStage;
+  message: string;
+  elapsedMs: number;
+  receipt?: Receipt;
+  error?: {
+    code: ProfileErrorCode;
+    message: string;
+    retryAfterSeconds?: number;
+  };
+}
+
+export interface ProfileJsonResponse {
+  ok: boolean;
+  receipt?: Receipt;
+  error?: {
+    code: ProfileErrorCode;
+    message: string;
+    retryAfterSeconds?: number;
+  };
+}
+
+export interface DemoPackagePill {
+  ecosystem: Ecosystem;
+  pkg: string;
+  label: string;
+  hint: string;
+}
+
+export const DEMO_PACKAGES: readonly DemoPackagePill[] = [
+  {
+    ecosystem: "npm",
+    pkg: "@modelcontextprotocol/server-filesystem",
+    label: "@modelcontextprotocol/server-filesystem",
+    hint: "Official MCP server",
+  },
+  {
+    ecosystem: "npm",
+    pkg: "@playwright/mcp",
+    label: "@playwright/mcp",
+    hint: "Browser MCP server",
+  },
+  {
+    ecosystem: "npm",
+    pkg: "zod",
+    label: "zod",
+    hint: "Schema validator",
+  },
+  {
+    ecosystem: "npm",
+    pkg: "valibot",
+    label: "valibot",
+    hint: "Lean validator",
+  },
+  {
+    ecosystem: "npm",
+    pkg: "express",
+    label: "express",
+    hint: "Web framework",
+  },
+  {
+    ecosystem: "npm",
+    pkg: "lodash",
+    label: "lodash",
+    hint: "Zero-dep utility",
+  },
+] as const;

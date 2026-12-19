@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  --color-receipt-paper: #FAF8F2;
+  --color-receipt-ink: #18181B;
+  --font-mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  /* Native form controls, scrollbars and the <select> popup follow the dark shell */
+  html {
+    color-scheme: dark;
+  }
+}
