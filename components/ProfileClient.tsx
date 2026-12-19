@@ -188,6 +188,15 @@ export function ProfileClient({
             </button>
           ))}
         </div>
+
+        <p className="font-mono text-[11px] text-zinc-500">
+          Verdict scale:{" "}
+          <span className="text-emerald-400">&lt;2 MB Feather</span> ·{" "}
+          <span className="text-sky-400">2–10 MB Moderate</span> ·{" "}
+          <span className="text-amber-400">10–35 MB Heavy</span> ·{" "}
+          <span className="text-orange-400">35–100 MB Chonky</span> ·{" "}
+          <span className="text-red-400">100+ MB Extreme</span>
+        </p>
       </form>
 
       {/* Live SSE terminal log */}
