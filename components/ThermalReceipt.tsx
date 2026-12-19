@@ -8,6 +8,7 @@ import {
   formatDepCount,
   formatDuration,
   getVerdictLabel,
+  getVerdictReason,
 } from "@/lib/format";
 import type { Receipt, VerdictTier } from "@/lib/types";
 
@@ -133,9 +134,16 @@ export function ThermalReceipt({ receipt, compact = false }: ThermalReceiptProps
             <span className="rounded-sm border border-zinc-500 px-1.5 py-0.5 font-bold text-[#18181B]">
               {receipt.ecosystem.toUpperCase()}
             </span>
-            {receipt.cached && (
-              <span className="rounded-sm bg-[#18181B] px-1.5 py-0.5 font-bold text-[#FAF8F2]">
-                CACHED
+            {receipt.cached ? (
+              <span
+                title="Served from 24h cache of a real Luxor microVM run"
+                className="rounded-sm bg-[#18181B] px-1.5 py-0.5 font-bold text-[#FAF8F2]"
+              >
+                24H CACHE · LUXOR VM
+              </span>
+            ) : (
+              <span className="rounded-sm border border-emerald-700/60 px-1.5 py-0.5 font-bold text-emerald-800">
+                LIVE LUXOR VM
               </span>
             )}
           </div>
@@ -188,6 +196,13 @@ export function ThermalReceipt({ receipt, compact = false }: ThermalReceiptProps
             </span>
           )}
         </section>
+
+        <p className="mt-2.5 text-[11px] text-zinc-600">
+          <span className="font-bold uppercase tracking-wider text-[#18181B]">
+            Rating driver:
+          </span>{" "}
+          {getVerdictReason(receipt.diskBytes, receipt.depCount, receipt.status)}
+        </p>
 
         {timedOut && receipt.fallbackReason && (
           <p className="mt-3 border border-red-600/70 bg-red-50 px-3 py-2 text-[11px] leading-relaxed text-red-900">

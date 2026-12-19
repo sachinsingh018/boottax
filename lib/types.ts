@@ -160,4 +160,16 @@ export const DEMO_PACKAGES: readonly DemoPackagePill[] = [
     label: "lodash",
     hint: "Zero-dep utility",
   },
+  {
+    ecosystem: "pypi",
+    pkg: "mcp-server-git",
+    label: "pypi:mcp-server-git",
+    hint: "Official Python MCP",
+  },
+  {
+    ecosystem: "pypi",
+    pkg: "mcp-server-fetch",
+    label: "pypi:mcp-server-fetch",
+    hint: "Fetch MCP server",
+  },
 ] as const;

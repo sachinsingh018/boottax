@@ -372,6 +372,15 @@ def format_receipt(data: dict) -> str:
         reason = receipt.get("fallbackReason")
         if isinstance(reason, str) and reason.strip():
             lines.append(f"- **Baseline Note:** {reason.strip()[:MAX_ERROR_CHARS]}")
+    egress = receipt.get("egressHosts")
+    if isinstance(egress, list):
+        hosts = [
+            host.strip()
+            for host in egress[:5]
+            if isinstance(host, str) and host.strip()
+        ]
+        if hosts:
+            lines.append(f"- **Outbound Egress:** {', '.join(hosts)}")
     if receipt_id:
         lines.append(f"- **Full Thermal Receipt:** {SITE_URL}/r/{receipt_id}")
     return "\n".join(lines)
@@ -416,9 +425,7 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
         else:
             # Log the shape of the request only — never the prompt, headers, or secret.
             ctx.logger.info(
-                "BootTax request: ecosystem=%s spec_detected=%s",
-                parsed.ecosystem,
-                bool(parsed.spec),
+                f"BootTax request: ecosystem={parsed.ecosystem} spec_detected={bool(parsed.spec)}"
             )
             try:
                 status, data = await asyncio.to_thread(
@@ -431,7 +438,7 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
                 )
             except Exception as exc:  # noqa: BLE001 - chat must always get a reply
                 ctx.logger.warning(
-                    "BootTax API call failed (%s)", type(exc).__name__
+                    f"BootTax API call failed ({type(exc).__name__})"
                 )
                 reply = (
                     "**BootTax Timeout/Error:** Could not reach the clean-room profiler. "

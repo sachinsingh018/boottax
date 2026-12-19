@@ -50,6 +50,39 @@ export function computeVerdict(
   return "FEATHERWEIGHT";
 }
 
+export function getVerdictReason(
+  diskBytes: number,
+  depCount: number,
+  status: ReceiptStatus
+): string {
+  if (status === "TIMED_OUT_HEAVY") {
+    return "Exceeded 10s clean-room install ceiling";
+  }
+  const size = formatBytes(diskBytes);
+  const deps = formatDepCount(depCount, status);
+  if (diskBytes >= 100 * MB || depCount >= 250) {
+    return diskBytes >= 100 * MB
+      ? `Disk >= 100 MB (${size}, ${deps})`
+      : `Tree >= 250 deps (${deps}, ${size})`;
+  }
+  if (diskBytes >= 35 * MB || depCount >= 80) {
+    return diskBytes >= 35 * MB
+      ? `Disk >= 35 MB (${size}, ${deps})`
+      : `Tree >= 80 deps (${deps}, ${size})`;
+  }
+  if (diskBytes >= 10 * MB || depCount >= 25) {
+    return diskBytes >= 10 * MB
+      ? `Disk >= 10 MB (${size}, ${deps})`
+      : `Tree >= 25 deps (${deps}, ${size})`;
+  }
+  if (diskBytes >= 2 * MB || depCount >= 5) {
+    return diskBytes >= 2 * MB
+      ? `Disk >= 2 MB (${size}, ${deps})`
+      : `Tree >= 5 deps (${deps}, ${size})`;
+  }
+  return `Under 2 MB disk and <5 deps (${size}, ${deps})`;
+}
+
 export function getVerdictLabel(verdict: VerdictTier): string {
   switch (verdict) {
     case "FEATHERWEIGHT":
