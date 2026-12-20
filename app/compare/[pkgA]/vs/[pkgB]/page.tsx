@@ -53,9 +53,19 @@ function absentLabel(state: Lookup["state"]): string {
   return "No cached receipt yet — profile it on the home page.";
 }
 
+function decodeSegment(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export default async function ComparePage({ params }: CompareProps) {
-  // Next.js already percent-decodes dynamic params exactly once.
-  const { pkgA, pkgB } = await params;
+  // Vercel may leave %40/%2F percent-encoded in dynamic path segments.
+  const { pkgA: rawPkgA, pkgB: rawPkgB } = await params;
+  const pkgA = decodeSegment(rawPkgA);
+  const pkgB = decodeSegment(rawPkgB);
   const [a, b] = await Promise.all([lookup(pkgA), lookup(pkgB)]);
 
   const recA = a.state === "found" ? a.receipt : null;
