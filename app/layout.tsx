@@ -31,6 +31,10 @@ export const metadata: Metadata = {
   title: "BootTax — Clean-Room Cold-Install Receipts for npm & MCP",
   description:
     "Paste any npm package or MCP server. We install it in an isolated Linux microVM and print an audited thermal receipt of its real disk weight, transitive deps, and install hooks.",
+  icons: {
+    icon: "/boottax-logo.jpg",
+    apple: "/boottax-logo.jpg",
+  },
   openGraph: {
     title: "BootTax — Clean-Room Cold-Install Receipts",
     description:

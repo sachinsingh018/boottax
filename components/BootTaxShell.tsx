@@ -115,17 +115,13 @@ export function BootTaxShell({
               className="flex items-center gap-2 rounded-md py-1 font-sans text-lg font-semibold tracking-tight text-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
               aria-label="BootTax Profiler"
             >
-              <svg
-                aria-hidden="true"
-                focusable="false"
-                viewBox="0 0 24 24"
-                className="h-5 w-5 text-amber-400"
-              >
-                <path
-                  fill="currentColor"
-                  d="M3 4.5h18v4.25l-1.6 1.1 1.6 1.1v3.4l-1.6 1.1 1.6 1.1v2.95H3v-2.95l1.6-1.1L3 14.35v-3.4l1.6-1.1L3 8.75V4.5Zm3.1 3.1v8.8h11.8v-8.8H6.1Zm2.2 1.7h7.4v1.5H8.3v-1.5Zm0 2.7h5.2v1.5H8.3v-1.5Z"
-                />
-              </svg>
+              <img
+                src="/boottax-logo.jpg"
+                alt=""
+                width={28}
+                height={28}
+                className="h-7 w-7 rounded-md border border-zinc-700/80 object-cover"
+              />
               BootTax
             </button>
 
