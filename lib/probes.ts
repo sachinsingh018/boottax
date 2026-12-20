@@ -10,7 +10,8 @@
 // postinstall output cannot corrupt parsing, passes the package name through the
 // environment for the cold-import check, and emits no guest output into errors
 // that reach the API: `parseProbeOutput` only ever reports a fixed reason code.
-import type { HeavyDep, InstallHook, InstallHookName } from "./types";
+import { HOOK_SETUP, HOOK_COLLECT, parseHookNetwork } from "./hook-observer";
+import type { HookNetwork, HeavyDep, InstallHook, InstallHookName } from "./types";
 
 export interface RawProbeMetrics {
   resolvedVersion: string;
@@ -22,6 +23,7 @@ export interface RawProbeMetrics {
   topHeavyDeps: HeavyDep[];
   installHooks: InstallHook[];
   egressHosts: string[];
+  hookNetwork?: HookNetwork;
 }
 
 export class ProbeNotFoundError extends Error {
@@ -66,7 +68,8 @@ function assertShellSafeToken(token: string, label: string): void {
 export function buildNpmProbeScript(
   installSpec: string,
   pkgName: string,
-  enableEgressTrace = false
+  enableEgressTrace = false,
+  observeNodeHooks = false
 ): string {
   assertShellSafeToken(installSpec, "npm installSpec");
   assertShellSafeToken(pkgName, "npm pkgName");
@@ -98,6 +101,7 @@ export function buildNpmProbeScript(
     "  sleep 0.15",
     "fi",
     "",
+    ...(observeNodeHooks ? HOOK_SETUP : []),
     'START_MS="$(date +%s%3N)"',
     "INSTALL_RC=0",
     'if [ "$ENABLE_TRACE" = "1" ] && command -v strace >/dev/null 2>&1; then',
@@ -106,6 +110,7 @@ export function buildNpmProbeScript(
     '  npm install --no-audit --no-fund --prefer-online --cache "$CACHE_DIR" -- "$SPEC" >/dev/null 2>"$ERR_LOG" || INSTALL_RC=$?',
     "fi",
     'END_MS="$(date +%s%3N)"',
+    ...(observeNodeHooks ? ["unset npm_config_node_options"] : []),
     "INSTALL_MS=$((END_MS - START_MS))",
     'if [ -n "$TCPDUMP_PID" ]; then sudo kill "$TCPDUMP_PID" 2>/dev/null || kill "$TCPDUMP_PID" 2>/dev/null || true; TCPDUMP_PID=""; fi',
     "",
@@ -285,7 +290,9 @@ export function buildNpmProbeScript(
     "  }",
     "} catch {}",
     "",
+    ...(observeNodeHooks ? [HOOK_COLLECT] : []),
     "const payload = {",
+    ...(observeNodeHooks ? ["  hookEvents,"] : []),
     "  resolvedVersion,",
     "  diskBytes,",
     "  depCount,",
@@ -591,5 +598,6 @@ export function parseProbeOutput(
     topHeavyDeps,
     installHooks,
     egressHosts,
+    hookNetwork: parseHookNetwork(parsed.hookEvents, installHooks),
   };
 }

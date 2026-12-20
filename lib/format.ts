@@ -166,7 +166,7 @@ export function formatReceiptMarkdown(
 
   if (receipt.egressHosts.length > 0) {
     lines.push(
-      `- **Outbound Egress Observed:** ${receipt.egressHosts.slice(0, 5).join(", ")}`
+      `- **Install DNS queries or connection attempts:** ${receipt.egressHosts.slice(0, 5).join(", ")}`
     );
   }
 

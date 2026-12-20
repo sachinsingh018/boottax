@@ -44,7 +44,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-amber-300 selection:text-zinc-950">
+      <body className="min-h-screen bg-[#09090B] text-zinc-100 antialiased selection:bg-amber-300 selection:text-zinc-950">
         {children}
         {/* Fix 3: Merry Shipmas Real Users Counter mount point */}
         <MerryShipmasCounter />

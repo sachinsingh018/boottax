@@ -14,9 +14,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const limit = Number.isFinite(parsedLimit)
     ? Math.min(Math.max(1, Math.floor(parsedLimit)), MAX_LIMIT)
     : DEFAULT_LIMIT;
+  const rawOffset = request.nextUrl.searchParams.get("offset");
+  const parsedOffset = rawOffset === null ? 0 : Number(rawOffset);
+  const offset = Number.isFinite(parsedOffset)
+    ? Math.min(Math.max(0, Math.floor(parsedOffset)), 199)
+    : 0;
 
   try {
-    const receipts = await getRecentReceipts(limit);
+    const receipts = await getRecentReceipts(limit, offset);
     return NextResponse.json(
       { ok: true, receipts },
       { headers: { "Cache-Control": "public, max-age=15, s-maxage=30" } }

@@ -348,16 +348,18 @@ export async function checkInflightWaitRateLimit(
   return toRateLimitCheck(res);
 }
 
-export async function getRecentReceipts(limit = 20): Promise<Receipt[]> {
+export async function getRecentReceipts(limit = 20, offset = 0): Promise<Receipt[]> {
   const safeLimit = Math.min(Math.max(1, Math.floor(limit) || 1), 100);
+  // The sorted set intentionally retains only the newest 200 receipts.
+  const safeOffset = Math.min(Math.max(0, Math.floor(offset) || 0), RECENT_FEED_MAX - 1);
 
   let ids: string[];
   try {
     // `zrevrange` is unsupported by @upstash/redis; use zrange with { rev: true }.
     ids = await getRedis().zrange<string[]>(
       RECENT_FEED_KEY,
-      0,
-      safeLimit - 1,
+      safeOffset,
+      safeOffset + safeLimit - 1,
       { rev: true }
     );
   } catch {

@@ -10,5 +10,198 @@
   /* Native form controls, scrollbars and the <select> popup follow the dark shell */
   html {
     color-scheme: dark;
+    background-color: #09090b;
+  }
+
+  body {
+    background-color: #09090b;
+  }
+
+  :where(button, a, summary, input, select):focus-visible {
+    outline: 2px solid #fbbf24;
+    outline-offset: 2px;
+  }
+
+  summary.list-none::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@keyframes boottax-paper-feed {
+  0% {
+    opacity: 0;
+    transform: translateY(-22px) scaleY(0.955);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes boottax-ink-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.38) rotate(-6deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.96) rotate(-0.4deg);
+  }
+  78% {
+    transform: scale(1.035) rotate(-1.3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-1deg);
+  }
+}
+
+@keyframes boottax-led-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes boottax-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.paper-reveal {
+  animation: boottax-paper-feed 430ms cubic-bezier(0.22, 0.8, 0.28, 1) both;
+  transform-origin: top center;
+}
+
+.ink-stamp {
+  animation: boottax-ink-stamp 440ms cubic-bezier(0.2, 0.85, 0.3, 1) 110ms both;
+}
+
+.led-pulse {
+  animation: boottax-led-pulse 1.4s ease-in-out infinite;
+}
+
+.game-bar-fill {
+  transform-origin: left center;
+  animation: boottax-bar-grow 680ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+/* Subtle paper fibre texture: keeps cream paper and dark ink fully legible. */
+.paper-texture {
+  background-color: #FAF8F2;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(24, 24, 27, 0.018) 0px,
+      rgba(24, 24, 27, 0.018) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    radial-gradient(
+      circle at 20% 10%,
+      rgba(255, 255, 255, 0.4),
+      transparent 55%
+    );
+  background-blend-mode: multiply, normal;
+}
+
+.perforated-edge {
+  height: 8px;
+  background-color: #faf8f2;
+  background-image: radial-gradient(
+    circle at 6px 8px,
+    #000 3px,
+    transparent 3.5px
+  );
+  background-size: 12px 8px;
+  background-repeat: repeat-x;
+}
+
+/* Printer housing: layered depth, brushed metal highlight and a recessed mouth. */
+.printer-housing {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(255, 255, 255, 0.025) 14%,
+      rgba(255, 255, 255, 0) 42%
+    ),
+    linear-gradient(180deg, #3a3a41 0%, #27272c 8%, #18181b 52%, #141417 100%);
+  box-shadow:
+    0 34px 64px -28px rgba(0, 0, 0, 0.9),
+    0 14px 24px -14px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.8),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
+.printer-housing::before {
+  content: "";
+  position: absolute;
+  inset: 1px 12px auto 12px;
+  height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.28),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.printer-header {
+  background: linear-gradient(180deg, #2c2c32 0%, #1f1f23 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 1px 0 rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
+.printer-mouth {
+  background:
+    radial-gradient(
+      120% 80% at 50% 0%,
+      rgba(255, 255, 255, 0.045),
+      transparent 62%
+    ),
+    #060607;
+  box-shadow:
+    inset 0 4px 14px rgba(0, 0, 0, 0.95),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.07),
+    0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.printer-slot {
+  background: linear-gradient(180deg, #000 0%, #0c0c0e 60%, #1b1b1f 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 1),
+    0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-reveal,
+  .ink-stamp,
+  .led-pulse,
+  .game-bar-fill {
+    animation: none !important;
+  }
+
+  .game-bar-fill {
+    transform: none !important;
+  }
+
+  html {
+    scroll-behavior: auto;
   }
 }

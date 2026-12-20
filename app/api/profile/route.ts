@@ -1,5 +1,6 @@
 // app/api/profile/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { toolReview } from "@/lib/package-actions";
 import { computeVerdict } from "@/lib/format";
 import {
   LuxorBootTimeoutError,
@@ -405,7 +406,10 @@ async function runProfilePipeline(
     const enableEgress = process.env.ENABLE_EGRESS_TRACE_V2 === "true";
     const probeScript =
       validated.ecosystem === "npm"
-        ? buildNpmProbeScript(installSpec, validated.pkg, enableEgress)
+        ? buildNpmProbeScript(
+            installSpec, validated.pkg, enableEgress,
+            process.env.ENABLE_NPM_HOOK_TRACE !== "false"
+          )
         : buildPypiProbeScript(installSpec, validated.pkg, enableEgress);
 
     emit("booting_vm", "Booting isolated Luxor Linux microVM...");
@@ -485,6 +489,7 @@ async function runProfilePipeline(
         installHooks: raw.installHooks,
         hasInstallScripts,
         egressHosts: raw.egressHosts,
+        ...(raw.hookNetwork ? { hookNetwork: raw.hookNetwork } : {}),
         sandboxBootMs: execResult.sandboxBootMs,
         fallbackReason: null,
         createdAt: new Date().toISOString(),
@@ -810,7 +815,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       request.headers,
       noopEmit
     );
-    return NextResponse.json<ProfileJsonResponse>(outcome.body, {
+    const result = outcome.body;
+    const response = result.ok && result.receipt
+      ? { ...result, toolReview: toolReview(result.receipt) }
+      : result;
+    return NextResponse.json<ProfileJsonResponse>(response, {
       status: outcome.httpStatus,
       headers: outcome.headers,
     });

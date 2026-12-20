@@ -1,5 +1,11 @@
 import Link from "next/link";
 import { ThermalReceipt } from "@/components/ThermalReceipt";
+import {
+  compareMeasured,
+  describeDepDelta,
+  describeTimeDelta,
+  toCompactEvidence,
+} from "@/lib/decision";
 import { formatBytes, formatDuration } from "@/lib/format";
 import { getLatestCachedReceipt } from "@/lib/redis";
 import type { Receipt } from "@/lib/types";
@@ -56,24 +62,52 @@ export default async function ComparePage({ params }: CompareProps) {
   const recB = b.state === "found" ? b.receipt : null;
   const unavailable = a.state === "unavailable" || b.state === "unavailable";
 
-  // Disk weight decides only the disk comparison: dependency and install gaps
-  // are stated per metric, never attributed to the disk-lighter package.
-  const delta =
-    recA && recB
-      ? {
-          lighter: recA.diskBytes <= recB.diskBytes ? recA.pkg : recB.pkg,
-          ratio:
-            Math.min(recA.diskBytes, recB.diskBytes) > 0
-              ? (
-                  Math.max(recA.diskBytes, recB.diskBytes) /
-                  Math.min(recA.diskBytes, recB.diskBytes)
-                ).toFixed(1)
-              : null,
-          diskBytes: Math.abs(recA.diskBytes - recB.diskBytes),
-          deps: Math.abs(recA.depCount - recB.depCount),
-          installMs: Math.abs(recA.installMs - recB.installMs),
-        }
+  const aEvidence = recA ? toCompactEvidence(recA) : null;
+  const bEvidence = recB ? toCompactEvidence(recB) : null;
+  const comparison =
+    aEvidence?.ok && bEvidence?.ok
+      ? compareMeasured(aEvidence.value, bEvidence.value)
       : null;
+  const onePartial = Boolean(
+    (recA && recA.status !== "MEASURED") ||
+      (recB && recB.status !== "MEASURED")
+  );
+  const uncomparableStored = Boolean(
+    recA && recB && !onePartial && !comparison?.ok
+  );
+
+  let summary: string | null = null;
+  let detail: string | null = null;
+  if (comparison?.ok) {
+    const recAE = comparison.base;
+    const recBE = comparison.candidate;
+    if (comparison.savedBytes === 0) {
+      summary = `${recAE.pkg} and ${recBE.pkg} are tied on installed disk size (${formatBytes(recAE.diskBytes)} each).`;
+    } else if (comparison.savedBytes > 0) {
+      const pct = comparison.savedPct;
+      summary = `${recBE.pkg}@${recBE.resolvedVersion} is ${formatBytes(comparison.savedBytes)} smaller on disk than ${recAE.pkg}@${recAE.resolvedVersion} (${pct > 0 && pct < 0.05 ? "<0.1" : pct.toFixed(1)}%).`;
+    } else {
+      const pct = Math.abs(comparison.savedPct);
+      summary = `${recBE.pkg}@${recBE.resolvedVersion} is ${formatBytes(Math.abs(comparison.savedBytes))} larger on disk than ${recAE.pkg}@${recAE.resolvedVersion} (${pct > 0 && pct < 0.05 ? "<0.1" : pct.toFixed(1)}% larger than baseline); ${recAE.pkg} is already smaller, so there is no savings to claim.`;
+    }
+    const dep = describeDepDelta(comparison.depDelta);
+    const depDetail =
+      dep.direction === "fewer"
+        ? `${recBE.pkg} has ${dep.text} than ${recAE.pkg}`
+        : dep.direction === "more"
+          ? `${recBE.pkg} has ${dep.text} than ${recAE.pkg}`
+          : dep.text;
+    const time = describeTimeDelta(comparison.installDeltaMs);
+    const timeDetail =
+      time.direction === "faster"
+        ? `${recBE.pkg} installed ${formatDuration(Math.abs(comparison.installDeltaMs ?? 0))} faster than ${recAE.pkg}`
+        : time.direction === "slower"
+          ? `${recBE.pkg} installed ${formatDuration(comparison.installDeltaMs ?? 0)} slower than ${recAE.pkg}`
+          : time.direction === "same"
+            ? "Same cold install time"
+            : "Cold install time unavailable on one side";
+    detail = `${depDetail} · ${timeDetail}. Separate clean-room runs; time is one observation.`;
+  }
 
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-10">
@@ -81,29 +115,44 @@ export default async function ComparePage({ params }: CompareProps) {
         <Link href="/" className="text-amber-400 hover:underline">
           ← Back to BootTax
         </Link>
-        <span className="text-zinc-500">HEAD-TO-HEAD RECEIPT COMPARISON</span>
+        <span className="text-zinc-400">
+          COMPARE LATEST · NPM 24H CACHE
+        </span>
       </div>
 
-      {delta ? (
+      {comparison?.ok ? (
         <div className="rounded-md border border-amber-400/50 bg-zinc-900 p-4 text-center font-mono">
           <div className="text-xs uppercase tracking-widest text-amber-400">
-            Clean-Room Delta
+            Named absolute differences
           </div>
-          {delta.ratio ? (
-            <div className="mt-1 text-lg font-bold text-zinc-50">
-              {delta.lighter} is {delta.ratio}x lighter on disk (
-              {formatBytes(delta.diskBytes)} saved)
-            </div>
-          ) : (
-            <div className="mt-1 text-lg font-bold text-zinc-50">
-              {delta.lighter} is lighter on disk (
-              {formatBytes(delta.diskBytes)} saved)
-            </div>
-          )}
-          <div className="mt-1 text-xs text-zinc-400">
-            {delta.deps} dependency gap · {formatDuration(delta.installMs)}{" "}
-            install gap between the two receipts
+          <div className="mt-1 text-base font-bold leading-snug text-zinc-50">
+            {summary}
           </div>
+          <div className="mt-1 text-xs leading-relaxed text-zinc-300">
+            {detail}
+          </div>
+          <div className="mt-2 text-[11px] text-zinc-400">
+            This route reads the latest cached npm receipts; it never boots a VM
+            and is not proof for pinned or historical receipts.
+          </div>
+        </div>
+      ) : onePartial ? (
+        <div
+          role="alert"
+          className="rounded-md border border-amber-500/40 bg-zinc-900 p-4 font-mono text-xs leading-relaxed text-amber-100"
+        >
+          One side is a partial estimate (timeout), so no winner, savings claim
+          or disk delta is shown. Re-profile that package after the timeout for
+          a measured comparison.
+        </div>
+      ) : uncomparableStored ? (
+        <div
+          role="alert"
+          className="rounded-md border border-amber-500/40 bg-zinc-900 p-4 font-mono text-xs leading-relaxed text-amber-100"
+        >
+          Both receipts are present, but their stored evidence cannot be compared
+          exactly (invalid or conflicting fields). Re-profile one side for a
+          clean comparison; no winner or savings claim is shown.
         </div>
       ) : unavailable ? (
         <div
@@ -114,12 +163,12 @@ export default async function ComparePage({ params }: CompareProps) {
           incomplete. Reload in a moment — no profiling was run.
         </div>
       ) : (
-        <div className="rounded-md border border-zinc-800 bg-zinc-900 p-4 font-mono text-xs text-zinc-400">
-          One or both packages have not been profiled yet. Profile both on the{" "}
-          <Link href="/" className="text-amber-400 underline">
-            home page
+        <div className="rounded-md border border-zinc-800 bg-zinc-900 p-4 font-mono text-xs leading-relaxed text-zinc-300">
+          One or both packages have not been profiled yet. Open the{" "}
+          <Link href="/#profiler" className="text-amber-400 underline">
+            Profiler
           </Link>{" "}
-          to unlock instant head-to-head comparison.
+          to measure a missing package — nothing runs from this page read.
         </div>
       )}
 
@@ -128,9 +177,17 @@ export default async function ComparePage({ params }: CompareProps) {
           {recA ? (
             <ThermalReceipt receipt={recA} compact />
           ) : (
-            <div className="rounded border border-zinc-800 p-6 font-mono text-sm text-zinc-400">
+            <div className="rounded border border-zinc-800 p-6 font-mono text-sm text-zinc-300">
               <code className="break-all">{pkgA}</code>
               <p className="mt-2 text-xs">{absentLabel(a.state)}</p>
+              {a.state !== "invalid" && (
+                <Link
+                  href="/#profiler"
+                  className="mt-3 inline-flex min-h-9 items-center text-xs text-amber-300 underline decoration-amber-400/60 underline-offset-2 hover:text-amber-200"
+                >
+                  Profile {pkgA} on the Profiler
+                </Link>
+              )}
             </div>
           )}
         </div>
@@ -138,9 +195,17 @@ export default async function ComparePage({ params }: CompareProps) {
           {recB ? (
             <ThermalReceipt receipt={recB} compact />
           ) : (
-            <div className="rounded border border-zinc-800 p-6 font-mono text-sm text-zinc-400">
+            <div className="rounded border border-zinc-800 p-6 font-mono text-sm text-zinc-300">
               <code className="break-all">{pkgB}</code>
               <p className="mt-2 text-xs">{absentLabel(b.state)}</p>
+              {b.state !== "invalid" && (
+                <Link
+                  href="/#profiler"
+                  className="mt-3 inline-flex min-h-9 items-center text-xs text-amber-300 underline decoration-amber-400/60 underline-offset-2 hover:text-amber-200"
+                >
+                  Profile {pkgB} on the Profiler
+                </Link>
+              )}
             </div>
           )}
         </div>

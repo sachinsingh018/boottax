@@ -74,7 +74,10 @@ export default async function ReceiptPage({ params }: ReceiptPageProps) {
         </Link>
         <span className="text-zinc-500">PERMANENT RECEIPT #{receipt.id}</span>
       </div>
-      <ThermalReceipt receipt={receipt} />
+      <ThermalReceipt
+        receipt={receipt}
+        enableOptimizer={process.env.ENABLE_NPM_OPTIMIZER === "true"}
+      />
     </main>
   );
 }

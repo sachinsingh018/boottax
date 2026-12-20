@@ -1,0 +1,191 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { ArchitectureTab } from "@/components/ArchitectureTab";
+import { BackgroundGrid3D } from "@/components/BackgroundGrid3D";
+import { ExploreTab } from "@/components/ExploreTab";
+import { GameTeaser, GuessBootTax } from "@/components/GuessBootTax";
+import { ProfileClient } from "@/components/ProfileClient";
+import type { ReceiptProvenance } from "@/components/ThermalReceipt";
+import type { ExploreData } from "@/lib/explore";
+import type { Receipt } from "@/lib/types";
+
+type TabId = "profiler" | "under-the-hood" | "explore" | "play";
+
+const TABS: readonly { id: TabId; label: string; hash: string }[] = [
+  { id: "profiler", label: "Profiler", hash: "#profiler" },
+  { id: "under-the-hood", label: "Under the Hood", hash: "#under-the-hood" },
+  { id: "explore", label: "Explore", hash: "#explore" },
+  { id: "play", label: "Play", hash: "#play" },
+] as const;
+
+function tabFromHash(hash: string): TabId {
+  if (hash === "#under-the-hood") return "under-the-hood";
+  if (hash === "#explore") return "explore";
+  if (hash === "#play") return "play";
+  return "profiler";
+}
+
+interface BootTaxShellProps {
+  initialReceipt?: Receipt | null;
+  initialProvenance?: ReceiptProvenance;
+  storageState: "ok" | "unavailable";
+  enablePypi: boolean;
+  enableOptimizer?: boolean;
+  exploreData: ExploreData;
+}
+
+export function BootTaxShell({
+  initialReceipt = null,
+  initialProvenance = "sample",
+  storageState,
+  enablePypi,
+  enableOptimizer = false,
+  exploreData,
+}: BootTaxShellProps) {
+  const [activeTab, setActiveTab] = useState<TabId>("profiler");
+  const [vmActive, setVmActive] = useState(false);
+
+  useEffect(() => {
+    const syncFromLocation = () => {
+      setActiveTab(tabFromHash(window.location.hash));
+    };
+    syncFromLocation();
+    window.addEventListener("hashchange", syncFromLocation);
+    window.addEventListener("popstate", syncFromLocation);
+    return () => {
+      window.removeEventListener("hashchange", syncFromLocation);
+      window.removeEventListener("popstate", syncFromLocation);
+    };
+  }, []);
+
+  const selectTab = useCallback((tab: TabId) => {
+    setActiveTab(tab);
+    if (typeof window === "undefined") return;
+    const target = TABS.find((item) => item.id === tab)?.hash ?? "#profiler";
+    if (window.location.hash !== target) {
+      window.history.pushState(null, "", target);
+    }
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const hero = (
+    <div className="flex max-w-[620px] flex-col gap-2 sm:gap-4">
+      <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.22em] text-amber-400">
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 rounded-full bg-amber-400"
+        />
+        Free · No login · Isolated installs
+      </p>
+      <h1 className="text-balance text-[clamp(2rem,10.6vw,2.6rem)] font-semibold leading-[0.95] tracking-[-0.045em] text-zinc-50 sm:text-[3.4rem] lg:text-[4.1rem]">
+        Every install comes with a{" "}
+        <span className="text-amber-400">bill.</span>
+      </h1>
+      <p className="max-w-lg text-[15px] leading-snug sm:leading-relaxed text-zinc-300 sm:text-[17px]">
+        Check disk usage and install scripts. Find lighter alternatives before you install.
+      </p>
+    </div>
+  );
+
+  return (
+    <div className="relative min-h-screen overflow-x-hidden bg-[#09090B] text-zinc-100">
+      <BackgroundGrid3D active={vmActive} />
+
+      <div className="relative z-10 flex min-h-screen flex-col">
+        <header className="border-b border-zinc-800/80 bg-[#09090B]/80">
+          <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-x-4 gap-y-0 px-4 py-1 sm:gap-y-2 sm:py-3 sm:px-8 lg:px-10">
+            <button
+              type="button"
+              onClick={() => selectTab("profiler")}
+              className="flex items-center gap-2 rounded-md py-1 font-sans text-lg font-semibold tracking-tight text-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+              aria-label="BootTax Profiler"
+            >
+              <svg
+                aria-hidden="true"
+                focusable="false"
+                viewBox="0 0 24 24"
+                className="h-5 w-5 text-amber-400"
+              >
+                <path
+                  fill="currentColor"
+                  d="M3 4.5h18v4.25l-1.6 1.1 1.6 1.1v3.4l-1.6 1.1 1.6 1.1v2.95H3v-2.95l1.6-1.1L3 14.35v-3.4l1.6-1.1L3 8.75V4.5Zm3.1 3.1v8.8h11.8v-8.8H6.1Zm2.2 1.7h7.4v1.5H8.3v-1.5Zm0 2.7h5.2v1.5H8.3v-1.5Z"
+                />
+              </svg>
+              BootTax
+            </button>
+
+            <nav aria-label="Views" className="flex flex-wrap items-center gap-1">
+              {TABS.map((tab) => {
+                const selected = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-current={selected ? "page" : undefined}
+                    onClick={() => selectTab(tab.id)}
+                    className={`min-h-11 cursor-pointer rounded-md px-2 py-2 font-sans text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 sm:px-3 sm:text-sm ${
+                      selected
+                        ? "bg-zinc-800 text-amber-300"
+                        : "text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 py-3 sm:px-8 sm:py-10 lg:px-10">
+          <section
+            id="profiler"
+            aria-label="Profiler"
+            hidden={activeTab !== "profiler"}
+          >
+            <ProfileClient
+              initialReceipt={initialReceipt}
+              initialProvenance={initialProvenance}
+              storageState={storageState}
+              enablePypi={enablePypi}
+              enableOptimizer={enableOptimizer}
+              hero={hero}
+              onVmActivityChange={setVmActive}
+              belowControls={
+                <GameTeaser
+                  exploreData={exploreData}
+                  onPlay={() => selectTab("play")}
+                />
+              }
+            />
+          </section>
+
+          {activeTab === "under-the-hood" && (
+            <section id="under-the-hood" aria-label="Under the Hood">
+              <ArchitectureTab />
+            </section>
+          )}
+
+          {activeTab === "explore" && (
+            <section id="explore" aria-label="Explore">
+              <ExploreTab data={exploreData} />
+            </section>
+          )}
+
+          {activeTab === "play" && (
+            <section id="play" aria-label="Guess the BootTax game">
+              <GuessBootTax exploreData={exploreData} />
+            </section>
+          )}
+        </main>
+
+        <footer className="relative z-10 border-t border-zinc-900 bg-[#09090B]/90 px-4 py-5 text-center font-mono text-[11px] text-zinc-400 sm:px-8">
+          <Link href="/methodology" className="inline-flex min-h-11 items-center text-amber-300 underline underline-offset-4">How we measure installs</Link>
+          <p>Free · No login · Packages run in disposable microVMs</p>
+        </footer>
+      </div>
+    </div>
+  );
+}

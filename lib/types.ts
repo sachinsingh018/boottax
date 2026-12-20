@@ -34,6 +34,16 @@ export interface HeavyDep {
   sharePct: number;
 }
 
+/** Best-effort observations only, never a security verdict. */
+export interface HookNetwork {
+  method: "node-tcp";
+  hooks: {
+    pkg: string;
+    hook: Exclude<InstallHookName, "setup_py">;
+    endpoints: string[];
+  }[];
+}
+
 export interface Receipt {
   /** 10-char URL-safe permanent receipt identifier. */
   id: string;
@@ -66,6 +76,7 @@ export interface Receipt {
   hasInstallScripts: boolean;
   /** v2: Unique remote hosts or IP:port targets contacted during install under strace/tcpdump. */
   egressHosts: string[];
+  hookNetwork?: HookNetwork;
   /** Luxor microVM boot overhead in ms (reported separately; excluded from installMs). */
   sandboxBootMs: number | null;
   /** Human-readable explanation when status === "TIMED_OUT_HEAVY". */
@@ -106,7 +117,18 @@ export interface SseProgressEvent {
   };
 }
 
+export interface ToolReview {
+  receiptId: string;
+  status: "review_required" | "incomplete";
+  footprintVerdict: VerdictTier | null;
+  pinnedSpec: string | null;
+  installCommand: string | null;
+  installScriptsFlagged: boolean;
+  securityClearance: false;
+}
+
 export interface ProfileJsonResponse {
+  toolReview?: ToolReview;
   ok: boolean;
   receipt?: Receipt;
   error?: {

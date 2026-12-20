@@ -25,7 +25,7 @@ import os
 import re
 from datetime import datetime, timezone
 from typing import NamedTuple
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from uuid import uuid4
 
 import requests
@@ -41,11 +41,18 @@ from uagents_core.contrib.protocols.chat import (
 
 DEFAULT_API_URL = "https://boottax.vercel.app/api/profile"
 DEFAULT_SITE_URL = "https://boottax.vercel.app"
+DEFAULT_ADVICE_URL = "https://boottax.vercel.app/api/advice"
 
 # Connect and read ceilings: the profiler itself may run for up to 60s, so a
 # single short socket timeout would abort legitimate heavy installs.
 CONNECT_TIMEOUT_S = 5
 READ_TIMEOUT_S = 45
+
+# Advice reads are read-only cached lookups: keep them short and under a 20s
+# overall chat reply budget.
+ADVICE_CONNECT_TIMEOUT_S = 3
+ADVICE_READ_TIMEOUT_S = 7
+ADVICE_REPLY_BUDGET_S = 12.0
 
 MAX_ERROR_CHARS = 240
 MAX_DEP_LINES = 5
@@ -87,6 +94,23 @@ INSTALL_CMD_RE = re.compile(
 PYPI_CMD_RE = re.compile(r"\b(?:uvx|uv\s+(?:pip|tool)\s+install|pip3?\s+install)\b", re.IGNORECASE)
 PYPI_HINT_RE = re.compile(r"\b(?:pypi|python|pip3?|uv|uvx)\b", re.IGNORECASE)
 URL_RE = re.compile(r"\b(?:https?|git\+https?|ssh|file|github|gitlab|bitbucket|npm|jsr)://\S+", re.IGNORECASE)
+
+# Explicit advice forms only: no implicit parsing of arbitrary comparisons.
+ADVICE_PKG_PATTERN = r"(?:@[A-Za-z0-9][A-Za-z0-9._-]{0,99}/)?[A-Za-z0-9][A-Za-z0-9._-]{0,213}"
+ADVICE_BUDGET_PATTERN = r"(?:\s+under\s+(?P<mb>\d+(?:\.\d+)?)\s*(?:mb|megabytes?))?"
+COMPARE_ADVICE_RE = re.compile(
+    rf"^\s*compare\s+(?:(?P<registry>pypi|npm):)?(?P<a>{ADVICE_PKG_PATTERN})"
+    rf"\s+(?:vs\.?|versus)\s+(?P<b>{ADVICE_PKG_PATTERN})"
+    rf"{ADVICE_BUDGET_PATTERN}\s*[?.!]*\s*$",
+    re.IGNORECASE,
+)
+ALTERNATIVE_ADVICE_RE = re.compile(
+    rf"^\s*(?:find|show|get|suggest)\s+(?:me\s+)?(?:a\s+)?(?:lighter|smaller)\s+"
+    rf"(?:measured\s+)?(?:alternative|option|package)\s+(?:to|for)\s+"
+    rf"(?:(?P<registry>pypi|npm):)?(?P<a>{ADVICE_PKG_PATTERN})"
+    rf"{ADVICE_BUDGET_PATTERN}\s*[?.!]*\s*$",
+    re.IGNORECASE,
+)
 
 # Prose and BootTax vocabulary. Real package names used in the documented
 # examples (`express`, `zod`, `typescript`, `requests`, `ruff`, ...) are
@@ -158,14 +182,34 @@ def _clean_site_url() -> str:
     return DEFAULT_SITE_URL
 
 
+def _resolve_advice_url() -> str:
+    # Always derive the fixed advice URL from trusted configured origin, never
+    # from chat text.
+    if API_URL.endswith("/api/profile"):
+        return API_URL[: -len("/api/profile")] + "/api/advice"
+    configured = os.environ.get("BOOTTAX_SITE_URL", "").strip()
+    if configured and re.match(r"^https?://", configured, re.IGNORECASE):
+        return configured.rstrip("/") + "/api/advice"
+    return DEFAULT_ADVICE_URL
+
+
 API_URL = _resolve_api_url()
 SITE_URL = _clean_site_url()
+ADVICE_URL = _resolve_advice_url()
 
 
 class ParseResult(NamedTuple):
     ecosystem: str
     spec: str
     candidates: tuple[str, ...]
+
+
+class AdviceQuery(NamedTuple):
+    kind: str
+    ecosystem: str
+    pkg: str
+    against: str | None
+    under_mb: str | None
 
 
 def _trim(token: str) -> str:
@@ -198,6 +242,51 @@ def _spec_from_command(rest: str) -> str:
         if bare:
             return bare.group(0)
     return ""
+
+
+def _trim_advice_token(token: str) -> str:
+    """Strip only sentence punctuation; package names may validly end in - or _."""
+    return (token or "").rstrip(".?!,;:").strip()
+
+
+def parse_advice_query(prompt: str) -> AdviceQuery | None:
+    """Match only explicit comparison/alternative advice forms.
+
+    Returns None for normal profile prompts and malformed/ambiguous prose so
+    existing parse_query paths stay intact.
+    """
+    text = URL_RE.sub(" ", prompt or "").strip()
+    compare = COMPARE_ADVICE_RE.match(text)
+    if compare:
+        left = _trim_advice_token(compare.group("a"))
+        right = _trim_advice_token(compare.group("b"))
+        if left and right:
+            return AdviceQuery("compare", (compare.group("registry") or "npm").lower(), left, right, compare.group("mb"))
+    alternative = ALTERNATIVE_ADVICE_RE.match(text)
+    if alternative:
+        pkg = _trim_advice_token(alternative.group("a"))
+        if pkg:
+            return AdviceQuery(
+                "alternative", (alternative.group("registry") or "npm").lower(), pkg, None, alternative.group("mb")
+            )
+    return None
+
+
+def looks_like_advice_intent(prompt: str) -> bool:
+    """Detect malformed explicit advice requests so we never profile package #1."""
+    text = (prompt or "").strip()
+    if re.match(r"^\s*compare\b", text, re.IGNORECASE) and re.search(
+        r"\b(?:vs\.?|versus|and|with)\b|&", text, re.IGNORECASE
+    ):
+        return True
+    return bool(
+        re.match(r"^\s*(?:find|show|get|suggest)\b", text, re.IGNORECASE)
+        and re.search(
+            r"\b(?:lighter|smaller)\b.*\b(?:alternative|option|package|library|equivalent|module|replacement)\b",
+            text,
+            re.IGNORECASE,
+        )
+    )
 
 
 def parse_query(prompt: str) -> ParseResult:
@@ -276,6 +365,34 @@ def call_boottax(ecosystem: str, pkg: str) -> tuple[int, dict | None]:
     return resp.status_code, payload if isinstance(payload, dict) else None
 
 
+def call_advice(
+    ecosystem: str,
+    pkg: str,
+    against: str | None = None,
+    under_mb: str | None = None,
+) -> tuple[int, dict | None]:
+    """GET /api/advice with encoded query params. Never sends agent secrets."""
+    if not ADVICE_URL:
+        return 0, None
+    params: list[tuple[str, str]] = [("ecosystem", ecosystem), ("pkg", pkg)]
+    if against:
+        params.append(("against", against))
+    if under_mb:
+        params.append(("underMB", under_mb))
+    url = f"{ADVICE_URL}?{urlencode(params)}"
+    resp = requests.get(
+        url,
+        headers={"Accept": "application/json"},
+        timeout=(ADVICE_CONNECT_TIMEOUT_S, ADVICE_READ_TIMEOUT_S),
+        allow_redirects=False,
+    )
+    try:
+        payload = resp.json()
+    except ValueError:
+        return resp.status_code, None
+    return resp.status_code, payload if isinstance(payload, dict) else None
+
+
 def _human_bytes(value: object) -> str:
     if not isinstance(value, (int, float)) or value < 0:
         return "unknown"
@@ -319,15 +436,15 @@ def _error_reply(status: int, data: dict | None) -> str:
     )
 
 
-def format_receipt(data: dict) -> str:
+def format_receipt(data: dict, *, npx_requested: bool = False) -> str:
     receipt = data.get("receipt")
     if not data.get("ok") or not isinstance(receipt, dict):
         return _error_reply(200, data)
 
     pkg = str(receipt.get("pkg") or "unknown")
     version = str(receipt.get("resolvedVersion") or "unknown")
-    ecosystem = str(receipt.get("ecosystem") or "npm")
-    status = str(receipt.get("status") or "MEASURED")
+    ecosystem = str(receipt.get("ecosystem") or "unknown")
+    status = str(receipt.get("status") or "UNKNOWN")
     verdict = str(receipt.get("verdict") or "UNKNOWN")
     receipt_id = str(receipt.get("id") or "")
     fallback = status == "TIMED_OUT_HEAVY"
@@ -360,11 +477,28 @@ def format_receipt(data: dict) -> str:
             )
 
     lines = [
-        f"### BootTax Receipt: `{pkg}@{version}` ({ecosystem}){stamp}",
+        f"### BootTax Receipt: `{_pkg_version(ecosystem, pkg, version)}` ({ecosystem}){stamp}",
         f"- **Verdict:** {verdict} | **Disk:** {_human_bytes(receipt.get('diskBytes'))}"
         f" | **Deps:** {deps_label} | **Cold Install:** {_human_ms(receipt.get('installMs'))}",
         f"- **Lifecycle Install Hooks:** {hooks_label}",
     ]
+    exact_spec = _pkg_version(ecosystem, pkg, version)
+    npm_pin = (
+        ecosystem == "npm"
+        and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?", version)
+        and (NPM_SCOPED_RE.fullmatch(exact_spec) or NPM_PINNED_RE.fullmatch(exact_spec))
+    )
+    python_pin = ecosystem == "pypi" and PYPI_PINNED_RE.fullmatch(exact_spec)
+    tiers = {"FEATHERWEIGHT", "MODERATE", "HEAVYWEIGHT", "CHONKY", "EXTREME"}
+    if status == "MEASURED" and pkg != "unknown" and (npm_pin or python_pin) and verdict in tiers:
+        command = f"npm install -- {exact_spec}" if npm_pin else f"python -m pip install {exact_spec}"
+        if npx_requested and npm_pin:
+            command = f"npx {exact_spec}"
+        lines.append(f"- **Review before running** · {verdict} footprint · hooks {hooks_label}")
+        lines.append(f"- **Pinned command** `{command}`")
+        lines.append("Footprint only. Review the hook declarations and dependencies before use. Transitive versions may change.")
+    else:
+        lines.append("Exact command withheld because a verified release measurement is unavailable.")
     if dep_lines:
         lines.append("- **Heaviest Dependencies:**")
         lines.extend(dep_lines)
@@ -372,6 +506,14 @@ def format_receipt(data: dict) -> str:
         reason = receipt.get("fallbackReason")
         if isinstance(reason, str) and reason.strip():
             lines.append(f"- **Baseline Note:** {reason.strip()[:MAX_ERROR_CHARS]}")
+    trace = receipt.get("hookNetwork")
+    if isinstance(trace, dict) and isinstance(trace.get("hooks"), list):
+        for item in trace["hooks"][:25]:
+            if not isinstance(item, dict) or not isinstance(item.get("endpoints"), list):
+                continue
+            if item["endpoints"]:
+                endpoints = ", ".join(str(value) for value in item["endpoints"][:5])
+                lines.append(f"- **Node TCP** `{item.get('pkg')}` {item.get('hook')} → {endpoints}")
     egress = receipt.get("egressHosts")
     if isinstance(egress, list):
         hosts = [
@@ -380,9 +522,483 @@ def format_receipt(data: dict) -> str:
             if isinstance(host, str) and host.strip()
         ]
         if hosts:
-            lines.append(f"- **Outbound Egress:** {', '.join(hosts)}")
+            lines.append(f"- **Install DNS queries or connection attempts:** {', '.join(hosts)}")
     if receipt_id:
         lines.append(f"- **Full Thermal Receipt:** {SITE_URL}/r/{receipt_id}")
+    return "\n".join(lines)
+
+
+def _display_name(pkg: str) -> str:
+    if not pkg or pkg.startswith("@"):
+        return pkg
+    return pkg[:1].upper() + pkg[1:]
+
+
+def _pkg_version(ecosystem: str, pkg: object, version: object) -> str:
+    join = "==" if ecosystem == "pypi" else "@"
+    return f"{str(pkg or 'unknown')}{join}{str(version or 'unknown')}"
+
+
+def _format_pct(value: float) -> str:
+    if value > 0 and value < 0.05:
+        return "<0.1%"
+    return f"{value:.1f}%"
+
+
+def _format_attribution(attribution: object) -> str | None:
+    if not isinstance(attribution, dict):
+        return None
+    project = attribution.get("project")
+    if not isinstance(project, str) or not project.strip():
+        return None
+    extras = []
+    license_name = attribution.get("license")
+    if isinstance(license_name, str) and license_name.strip():
+        extras.append(license_name.strip())
+    revision = attribution.get("upstreamRevision")
+    if isinstance(revision, str) and revision.strip():
+        extras.append(f"rev {revision.strip()[:7]}")
+    links = []
+    for key in ("repositoryUrl", "sourceUrl", "licenseUrl"):
+        value = attribution.get(key)
+        if isinstance(value, str) and value.startswith(("https://", "http://")):
+            links.append(value)
+    source_urls = attribution.get("sourceUrls")
+    if isinstance(source_urls, dict):
+        for value in source_urls.values():
+            if isinstance(value, str) and value.startswith(("https://", "http://")):
+                links.append(value)
+    text = f"Source: {project.strip()}"
+    if extras:
+        text += f" ({' · '.join(extras)})"
+    unique_links = list(dict.fromkeys(links))
+    if unique_links:
+        text += " — " + " · ".join(unique_links[:4])
+    return text
+
+
+NATIVE_KIND_LABELS = {
+    "native": "Native API",
+    "removal": "Remove dependency",
+    "documented-non-package": "Non-package suggestion",
+    "unverified-registry": "Not verified in npm",
+    "feature-of-package": "Package feature",
+}
+
+
+def _format_native_lines(native_apis: object) -> list[str]:
+    if not isinstance(native_apis, list):
+        return []
+    lines: list[str] = []
+    for item in native_apis[:3]:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        kind = str(item.get("kind") or "native")
+        kind_label = NATIVE_KIND_LABELS.get(kind, "Suggestion")
+        detail = ""
+        description = item.get("description")
+        if isinstance(description, str) and description.strip():
+            detail = f" — {description.strip()[:MAX_ERROR_CHARS]}"
+        lines.append(f"- **{kind_label}:** `{name.strip()}`{detail}")
+        caveat = item.get("caveat")
+        if isinstance(caveat, str) and caveat.strip():
+            lines.append(f"  - {caveat.strip()[:MAX_ERROR_CHARS]}")
+    return lines
+
+
+def _format_alternative_lines(
+    alternatives: object,
+    base: dict,
+    primary_pkg: str | None,
+) -> list[str]:
+    if not isinstance(alternatives, list):
+        return []
+    ecosystem = str(base.get("ecosystem") or "npm")
+    lines: list[str] = []
+    for alt in alternatives[:3]:
+        if not isinstance(alt, dict):
+            continue
+        pkg = alt.get("pkg")
+        if not isinstance(pkg, str) or not pkg.strip():
+            continue
+        status = str(alt.get("status") or "missing")
+        if status == "measured":
+            candidate = alt.get("candidate")
+            alt_delta = alt.get("delta")
+            if not isinstance(candidate, dict) or not isinstance(alt_delta, dict):
+                continue
+            if primary_pkg and pkg == primary_pkg:
+                continue
+            cand_label = _pkg_version(
+                str(candidate.get("ecosystem") or ecosystem), pkg, candidate.get("resolvedVersion")
+            )
+            saved = alt_delta.get("savedBytes")
+            if isinstance(saved, (int, float)) and not isinstance(saved, bool):
+                if saved > 0:
+                    disk_phrase = (
+                        f"{_human_bytes(saved)} smaller than baseline "
+                        f"({_human_bytes(candidate.get('diskBytes'))})"
+                    )
+                elif saved < 0:
+                    disk_phrase = (
+                        f"{_human_bytes(abs(saved))} larger than baseline "
+                        f"({_human_bytes(candidate.get('diskBytes'))}); no savings claim"
+                    )
+                else:
+                    disk_phrase = "tied with baseline on disk size"
+            else:
+                disk_phrase = "disk delta unavailable"
+            budget_note = ""
+            budget_bytes = alt_delta.get("budgetBytes")
+            candidate_fits = alt_delta.get("candidateFits")
+            if isinstance(budget_bytes, (int, float)) and isinstance(
+                candidate_fits, bool
+            ):
+                budget_note = (
+                    f"; fits the {_human_bytes(budget_bytes)} limit"
+                    if candidate_fits
+                    else f"; exceeds the {_human_bytes(budget_bytes)} limit"
+                )
+            cand_id = candidate.get("id")
+            evidence = (
+                f" — {SITE_URL}/r/{cand_id}"
+                if isinstance(cand_id, str) and cand_id
+                else ""
+            )
+            lines.append(
+                f"- **Alternative `{cand_label}`:** {disk_phrase}{budget_note}{evidence}"
+            )
+        elif status == "partial":
+            lines.append(
+                f"- **Alternative `{pkg}`:** cached receipt is a partial estimate "
+                f"(timeout); no savings claim. Re-profile at {SITE_URL}/#profiler"
+            )
+        else:
+            lines.append(
+                f"- **Alternative `{pkg}`:** no cached measurement yet — profile at "
+                f"{SITE_URL}/#profiler (nothing is run automatically)"
+            )
+        caveat = alt.get("caveat")
+        if isinstance(caveat, str) and caveat.strip():
+            lines.append(f"  - Migration caveat: {caveat.strip()[:MAX_ERROR_CHARS]}")
+        attribution_line = _format_attribution(alt.get("attribution"))
+        if attribution_line:
+            lines.append(f"  - {attribution_line}")
+    return lines
+
+
+def format_advice(
+    status: int, data: dict | None, query: AdviceQuery | None = None
+) -> str:
+    if status == 0:
+        return (
+            "**BootTax Advice Error:** The advice endpoint is not configured. "
+            "Use `Profile <package>` instead; nothing was profiled."
+        )
+    if data is None:
+        return (
+            "**BootTax Advice Error:** The comparison service did not return JSON. "
+            "Nothing was profiled; please retry in a moment."
+        )
+    state = str(data.get("state") or "invalid")
+    if state == "invalid":
+        return (
+            "**BootTax Advice:** That comparison is not supported. Only reviewed "
+            "pairs are compared (for example `Compare zod vs valibot under 3 MB` "
+            "or `Find a lighter alternative to zod`). Nothing was profiled."
+        )
+    if state == "unavailable":
+        return (
+            "**BootTax Advice:** The comparison service is temporarily unavailable. "
+            "Please retry in a moment; nothing was profiled."
+        )
+    if state == "unsupported":
+        pkg = query.pkg if query else "that package"
+        return (
+            f"**BootTax Advice:** No reviewed lighter alternative or verified manifest "
+            f"alternative is available for `{pkg}`. You can profile it with `Profile {pkg}`."
+        )
+    if state == "native":
+        base = data.get("base") if isinstance(data.get("base"), dict) else None
+        base_label = (
+            _pkg_version(
+                str(base.get("ecosystem") or "npm"),
+                base.get("pkg"),
+                base.get("resolvedVersion"),
+            )
+            if base
+            else "this package"
+        )
+        lines = [
+            f"### BootTax Native Alternative Suggestions: `{base_label}`",
+            "No verified npm package alternative was found in the offline manifest; these are native or non-package suggestions only. No npm package is installed and no disk savings are calculated.",
+        ]
+        native_lines = _format_native_lines(data.get("nativeApis"))
+        if native_lines:
+            lines.extend(native_lines)
+        attribution_line = _format_attribution(data.get("attribution"))
+        if attribution_line:
+            lines.append(f"- **Attribution:** {attribution_line}")
+        return "\n".join(lines)
+    if state == "partial":
+        base = data.get("base") if isinstance(data.get("base"), dict) else None
+        lines = [
+            "**BootTax Advice:** A complete measured comparison is not available yet "
+            "because one side is a partial estimate (timeout). No winner is claimed. "
+            "Retry later."
+        ]
+        if base:
+            alt_lines = _format_alternative_lines(
+                data.get("alternatives"), base, None
+            )
+            if alt_lines:
+                lines.append("")
+                lines.extend(alt_lines)
+        native_lines = _format_native_lines(data.get("nativeApis"))
+        if native_lines:
+            lines.append("")
+            lines.extend(native_lines)
+        attribution_line = _format_attribution(data.get("attribution"))
+        if attribution_line:
+            lines.append(f"- **Attribution:** {attribution_line}")
+        return "\n".join(lines)
+    if state == "missing":
+        missing = data.get("missingPkg")
+        missing_text = (
+            str(missing)
+            if isinstance(missing, str) and missing.strip()
+            else "the partner package"
+        )
+        base = data.get("base") if isinstance(data.get("base"), dict) else None
+        lines = [
+            f"**BootTax Advice:** No cached measurement for `{missing_text}` yet. "
+            f"Profile it at {SITE_URL}/#profiler and ask again — nothing was profiled automatically."
+        ]
+        if base and isinstance(base.get("id"), str) and base.get("id"):
+            lines.append(f"Baseline receipt: {SITE_URL}/r/{base['id']}")
+        if base:
+            alt_lines = _format_alternative_lines(
+                data.get("alternatives"), base, None
+            )
+            if alt_lines:
+                lines.append("")
+                lines.append("**Alternatives:**")
+                lines.extend(alt_lines)
+        native_lines = _format_native_lines(data.get("nativeApis"))
+        if native_lines:
+            lines.append("")
+            lines.extend(native_lines)
+        attribution_line = _format_attribution(data.get("attribution"))
+        if attribution_line:
+            lines.append(f"- **Attribution:** {attribution_line}")
+        return "\n".join(lines)
+    if state != "ready":
+        return (
+            "**BootTax Advice Error:** Unexpected comparison response. Nothing was "
+            "profiled; retry in a moment."
+        )
+
+    base = data.get("base") if isinstance(data.get("base"), dict) else None
+    candidate = (
+        data.get("candidate") if isinstance(data.get("candidate"), dict) else None
+    )
+    delta = data.get("delta") if isinstance(data.get("delta"), dict) else None
+    if not base or not candidate or not delta:
+        return (
+            "**BootTax Advice Error:** Comparison data was incomplete. Nothing was "
+            "profiled; retry in a moment."
+        )
+
+    ecosystem = str(base.get("ecosystem") or "npm")
+    base_pkg = str(base.get("pkg") or "unknown")
+    cand_pkg = str(candidate.get("pkg") or "unknown")
+    base_label = _pkg_version(ecosystem, base_pkg, base.get("resolvedVersion"))
+    cand_label = _pkg_version(str(candidate.get("ecosystem") or ecosystem), cand_pkg, candidate.get("resolvedVersion"))
+    base_disp = _display_name(base_pkg)
+    cand_disp = _display_name(cand_pkg)
+
+    lines = [f"### BootTax Advice: `{base_label}` vs `{cand_label}`"]
+    lines.append(
+        f"- **Installed disk:** `{base_pkg}` {_human_bytes(base.get('diskBytes'))} · "
+        f"`{cand_pkg}` {_human_bytes(candidate.get('diskBytes'))}"
+    )
+
+    saved = delta.get("savedBytes")
+    saved_pct = delta.get("savedPct")
+    if isinstance(saved, (int, float)) and not isinstance(saved, bool):
+        if saved > 0:
+            pct = (
+                _format_pct(float(saved_pct))
+                if isinstance(saved_pct, (int, float))
+                else "unknown"
+            )
+            disk_line = f"`{cand_pkg}` is {_human_bytes(saved)} smaller on disk ({pct})."
+        elif saved < 0:
+            pct = (
+                _format_pct(abs(float(saved_pct)))
+                if isinstance(saved_pct, (int, float))
+                else "unknown"
+            )
+            disk_line = (
+                f"`{cand_pkg}` is {_human_bytes(abs(saved))} larger on disk than "
+                f"`{base_pkg}` ({pct} larger than baseline); "
+                f"`{base_pkg}` is already smaller with no savings to claim."
+            )
+        else:
+            disk_line = "Installed disk size is tied."
+        lines.append(f"- **Disk delta:** {disk_line}")
+
+    budget = data.get("budget") if isinstance(data.get("budget"), dict) else None
+    if budget:
+        under = budget.get("underBytes")
+        limit_text = (
+            _human_bytes(under)
+            if isinstance(under, (int, float)) and not isinstance(under, bool)
+            else "the requested limit"
+        )
+        base_fits = budget.get("baseFits") is True
+        cand_fits = budget.get("candidateFits") is True
+        winner = str(budget.get("winner") or delta.get("winner") or "none")
+        # Count all measured alternatives that fit so "Only X" is only claimed
+        # when the evidence truly supports a single fitting option.
+        measured_alt_fits: list[str] = []
+        alternatives_obj = data.get("alternatives")
+        if isinstance(alternatives_obj, list):
+            for alt in alternatives_obj:
+                if (
+                    isinstance(alt, dict)
+                    and alt.get("status") == "measured"
+                    and isinstance(alt.get("pkg"), str)
+                    and isinstance(alt.get("delta"), dict)
+                    and alt["delta"].get("candidateFits") is True
+                ):
+                    measured_alt_fits.append(alt["pkg"])
+        fit_displays: list[str] = []
+        if base_fits:
+            fit_displays.append(base_disp)
+        if cand_fits and cand_disp not in fit_displays:
+            fit_displays.append(cand_disp)
+        for alt_pkg in measured_alt_fits:
+            alt_disp = _display_name(alt_pkg)
+            if alt_disp not in fit_displays:
+                fit_displays.append(alt_disp)
+        if not base_fits and not cand_fits:
+            budget_line = f"Neither package meets the {limit_text} disk limit."
+        elif len(fit_displays) == 1 and base_fits and not cand_fits:
+            budget_line = f"Only {base_disp} meets your disk limit ({limit_text})."
+        elif len(fit_displays) == 1 and not base_fits and cand_fits:
+            budget_line = f"Only {cand_disp} meets your disk limit ({limit_text})."
+        elif len(fit_displays) > 1 and not base_fits and cand_fits:
+            budget_line = (
+                f"{cand_disp} meets your disk limit ({limit_text}); "
+                f"{len(fit_displays)} measured alternatives fit."
+            )
+        elif base_fits and not cand_fits:
+            budget_line = (
+                f"{base_disp} meets your disk limit ({limit_text}); "
+                f"{cand_disp} does not."
+            )
+        elif not base_fits and cand_fits:
+            budget_line = f"{cand_disp} meets your disk limit ({limit_text})."
+        elif winner == "candidate":
+            budget_line = (
+                f"Both meet your disk limit ({limit_text}); {cand_disp} is smaller."
+            )
+        elif winner == "base":
+            budget_line = (
+                f"Both meet your disk limit ({limit_text}); {base_disp} is already smaller."
+            )
+        else:
+            budget_line = (
+                f"Both meet your disk limit ({limit_text}); tied on disk size."
+            )
+        lines.append(f"- **Disk limit result:** {budget_line}")
+    else:
+        winner = str(delta.get("winner") or "none")
+        if winner == "candidate":
+            lines.append(
+                f"- **Disk recommendation:** {cand_disp} is the smaller measured option on disk."
+            )
+        elif winner == "base":
+            lines.append(
+                f"- **Disk recommendation:** {base_disp} is already the lighter measured option; no savings to claim."
+            )
+        elif winner == "tie":
+            lines.append("- **Disk recommendation:** Tied on installed disk size.")
+        else:
+            lines.append(
+                "- **Disk recommendation:** No lighter option identified under the measurement rules."
+            )
+
+    dep_delta = delta.get("depDelta")
+    if isinstance(dep_delta, (int, float)) and not isinstance(dep_delta, bool):
+        if dep_delta < 0:
+            lines.append(
+                f"- **Dependencies:** `{cand_pkg}` has {int(abs(dep_delta))} fewer deps than `{base_pkg}`."
+            )
+        elif dep_delta > 0:
+            lines.append(
+                f"- **Dependencies:** `{cand_pkg}` has {int(dep_delta)} more deps than `{base_pkg}`."
+            )
+        else:
+            lines.append("- **Dependencies:** Same dependency count.")
+
+    install_delta = delta.get("installDeltaMs")
+    if isinstance(install_delta, (int, float)) and not isinstance(install_delta, bool):
+        if install_delta < 0:
+            lines.append(
+                f"- **Cold install:** `{cand_pkg}` installed {_human_ms(abs(install_delta))} "
+                f"faster than `{base_pkg}` in these separate runs."
+            )
+        elif install_delta > 0:
+            lines.append(
+                f"- **Cold install:** `{cand_pkg}` installed {_human_ms(install_delta)} "
+                f"slower than `{base_pkg}` in these separate runs."
+            )
+        else:
+            lines.append(
+                "- **Cold install:** Same observed cold install time in these separate runs."
+            )
+    else:
+        lines.append(
+            "- **Cold install:** Time unavailable on one side; no time improvement claimed."
+        )
+
+    caveat = data.get("caveat")
+    if isinstance(caveat, str) and caveat.strip():
+        lines.append(f"- **Compatibility caveat:** {caveat.strip()[:MAX_ERROR_CHARS]}")
+
+    evidence = []
+    base_id = base.get("id")
+    cand_id = candidate.get("id")
+    if isinstance(base_id, str) and base_id:
+        evidence.append(f"{SITE_URL}/r/{base_id}")
+    if isinstance(cand_id, str) and cand_id:
+        evidence.append(f"{SITE_URL}/r/{cand_id}")
+    if evidence:
+        lines.append(f"- **Evidence:** {' · '.join(evidence)}")
+
+    alt_lines = _format_alternative_lines(
+        data.get("alternatives"), base, cand_pkg
+    )
+    if alt_lines:
+        lines.append("")
+        lines.append("**Other alternatives (up to three shown):**")
+        lines.extend(alt_lines)
+
+    native_lines = _format_native_lines(data.get("nativeApis"))
+    if native_lines:
+        lines.append("")
+        lines.append("**Native / non-package suggestions:**")
+        lines.extend(native_lines)
+
+    attribution_line = _format_attribution(data.get("attribution"))
+    if attribution_line:
+        lines.append(f"- **Attribution:** {attribution_line}")
+
     return "\n".join(lines)
 
 
@@ -409,41 +1025,80 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
             "to get a clean-room BootTax receipt."
         )
     else:
-        parsed = parse_query(user_text)
-        if not parsed.spec:
-            if parsed.candidates:
-                options = ", ".join(f"`{name}`" for name in parsed.candidates)
-                reply = (
-                    f"I found several possible packages ({options}). "
-                    "Send exactly one package name for a receipt."
-                )
-            else:
-                reply = (
-                    "I couldn't detect a package name. Example: "
-                    "`Check @modelcontextprotocol/server-filesystem` or `Audit zod`."
-                )
-        else:
-            # Log the shape of the request only — never the prompt, headers, or secret.
+        advice_query = parse_advice_query(user_text)
+        if advice_query is not None:
+            # Log only the request shape — never the prompt, headers, or secret.
             ctx.logger.info(
-                f"BootTax request: ecosystem={parsed.ecosystem} spec_detected={bool(parsed.spec)}"
+                f"BootTax advice request: kind={advice_query.kind} budget={advice_query.under_mb is not None}"
             )
             try:
-                status, data = await asyncio.to_thread(
-                    call_boottax, parsed.ecosystem, parsed.spec
+                status, data = await asyncio.wait_for(
+                    asyncio.to_thread(
+                        call_advice,
+                        advice_query.ecosystem,
+                        advice_query.pkg,
+                        advice_query.against,
+                        advice_query.under_mb,
+                    ),
+                    timeout=ADVICE_REPLY_BUDGET_S,
                 )
+                reply = format_advice(status, data, advice_query)
+            except asyncio.TimeoutError:
+                ctx.logger.warning("BootTax advice call timed out")
                 reply = (
-                    _error_reply(status, data)
-                    if data is None or not data.get("ok")
-                    else format_receipt(data)
+                    "**BootTax Advice Timeout:** The comparison did not finish within "
+                    "the reply budget. Please retry in a moment; nothing was profiled."
                 )
             except Exception as exc:  # noqa: BLE001 - chat must always get a reply
                 ctx.logger.warning(
-                    f"BootTax API call failed ({type(exc).__name__})"
+                    f"BootTax advice call failed ({type(exc).__name__})"
                 )
                 reply = (
-                    "**BootTax Timeout/Error:** Could not reach the clean-room profiler. "
-                    "Please retry in a moment."
+                    "**BootTax Advice Error:** Could not reach the comparison service. "
+                    "Please retry in a moment; nothing was profiled."
                 )
+        elif looks_like_advice_intent(user_text):
+            reply = (
+                "**BootTax Advice:** Use an explicit reviewed comparison such as "
+                "`Compare zod vs valibot under 3 MB` or "
+                "`Find a lighter alternative to zod`. Nothing was profiled."
+            )
+        else:
+            parsed = parse_query(user_text)
+            if not parsed.spec:
+                if parsed.candidates:
+                    options = ", ".join(f"`{name}`" for name in parsed.candidates)
+                    reply = (
+                        f"I found several possible packages ({options}). "
+                        "Send exactly one package name for a receipt."
+                    )
+                else:
+                    reply = (
+                        "I couldn't detect a package name. Example: "
+                        "`Check @modelcontextprotocol/server-filesystem` or `Audit zod`."
+                    )
+            else:
+                # Log the shape of the request only — never the prompt, headers, or secret.
+                ctx.logger.info(
+                    f"BootTax request: ecosystem={parsed.ecosystem} spec_detected={bool(parsed.spec)}"
+                )
+                try:
+                    status, data = await asyncio.to_thread(
+                        call_boottax, parsed.ecosystem, parsed.spec
+                    )
+                    reply = (
+                        _error_reply(status, data)
+                        if data is None or not data.get("ok")
+                        else format_receipt(data, npx_requested=bool(re.search(r"\bnpx\s+", user_text, re.I)))
+                    )
+                except Exception as exc:  # noqa: BLE001 - chat must always get a reply
+                    ctx.logger.warning(
+                        f"BootTax API call failed ({type(exc).__name__})"
+                    )
+                    reply = (
+                        "**BootTax Timeout/Error:** Could not reach the clean-room profiler. "
+                        "Please retry in a moment."
+                    )
 
     await ctx.send(
         sender,
