@@ -242,10 +242,15 @@ export function ThermalReceipt({
 
   const isPartial = receipt.status !== "MEASURED" || provenance === "partial";
   const diskBreakdown = buildReceiptDiskBreakdown(receipt);
-  const hookCount = receipt.installHooks.length;
+  const installHooks = Array.isArray(receipt.installHooks)
+    ? receipt.installHooks
+    : [];
+  const hookCount = installHooks.length;
   const hooksAtCap = hookCount >= 25;
   const metadataOnlyScript = receipt.hasInstallScripts && hookCount === 0;
-  const heaviestDeps = receipt.topHeavyDeps.slice(0, 5);
+  const heaviestDeps = Array.isArray(receipt.topHeavyDeps)
+    ? receipt.topHeavyDeps.slice(0, 5)
+    : [];
   const measurementDate = receipt.createdAt.slice(0, 10);
   const versionJoin = receipt.ecosystem === "pypi" ? "==" : "@";
   const pkgSegments = receipt.pkg.split("/");
@@ -395,7 +400,8 @@ export function ThermalReceipt({
               {formatBytes(receipt.diskBytes)}
             </div>
             <div className="mt-1.5 text-[10px] uppercase tracking-wide text-zinc-600">
-              {receipt.fileCount !== null
+              {typeof receipt.fileCount === "number" &&
+              Number.isFinite(receipt.fileCount)
                 ? `${receipt.fileCount.toLocaleString("en-US")} files · unpacked on disk`
                 : "unpacked on disk"}
               {isPartial ? " · partial estimate" : ""}
@@ -733,7 +739,7 @@ export function ThermalReceipt({
               </p>
             )}
             <ul className="mt-2 flex flex-col gap-2">
-              {receipt.installHooks.map((hook, index) => (
+              {installHooks.map((hook, index) => (
                 <li
                   key={`${hook.pkg}-${hook.hook}-${index}`}
                   className="border border-rose-300 bg-rose-50/70 p-2"

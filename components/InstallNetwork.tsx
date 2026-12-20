@@ -4,6 +4,7 @@ import type { Receipt } from "@/lib/types";
 export function InstallNetwork({ receipt }: { receipt: Receipt }) {
   const trace = receipt.hookNetwork;
   const hooks = trace?.hooks ?? [];
+  const egressHosts = Array.isArray(receipt.egressHosts) ? receipt.egressHosts : [];
   const targets = new Set(hooks.flatMap(item => item.endpoints));
   const connected = hooks.filter(item => item.endpoints.length);
   const count = new Set(connected.map(item => item.pkg)).size;
@@ -30,11 +31,11 @@ export function InstallNetwork({ receipt }: { receipt: Receipt }) {
           <p>Node lifecycle processes only. Native programs may be missed. Connections do not prove a download.</p>
         </>
       ) : receipt.ecosystem === "npm" && <p className="mt-1">Hook-level connections weren’t recorded for this run.</p>}
-      {receipt.egressHosts.length > 0 ? (
+      {egressHosts.length > 0 ? (
         <div className="mt-2">
           <p>Install-wide DNS queries or connection attempts, including possible registry traffic</p>
           <ul className="mt-2 flex flex-wrap gap-1">
-            {receipt.egressHosts.map(host => <li key={host} className="break-all border border-amber-500/70 bg-amber-50 px-2 py-0.5 text-amber-900">{host}</li>)}
+            {egressHosts.map(host => <li key={host} className="break-all border border-amber-500/70 bg-amber-50 px-2 py-0.5 text-amber-900">{host}</li>)}
           </ul>
         </div>
       ) : !trace && <p>No install-wide trace data available. Network activity is unknown.</p>}

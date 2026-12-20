@@ -6,7 +6,13 @@ const FALLBACK_SITE_URL = "http://localhost:3000";
 
 /** A malformed NEXT_PUBLIC_SITE_URL must never crash metadata generation. */
 function resolveSiteUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const raw =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : "");
   if (!raw) return FALLBACK_SITE_URL;
   try {
     return new URL(raw).toString();

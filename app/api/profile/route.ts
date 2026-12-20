@@ -253,7 +253,21 @@ async function runProfilePipeline(
 
     // Waiters poll Redis for up to 18s, so bound them separately from VM runs.
     if (!isAgentBypass) {
-      const waitLimit = await checkInflightWaitRateLimit(clientIp);
+      let waitLimit;
+      try {
+        waitLimit = await checkInflightWaitRateLimit(clientIp);
+      } catch {
+        emit("error", GENERIC_STORAGE_ERROR, {
+          error: { code: "INTERNAL_ERROR", message: GENERIC_STORAGE_ERROR },
+        });
+        return {
+          httpStatus: 503,
+          body: {
+            ok: false,
+            error: { code: "INTERNAL_ERROR", message: GENERIC_STORAGE_ERROR },
+          },
+        };
+      }
       if (!waitLimit.allowed) {
         const msg = `Too many concurrent profiling waits. Retry in ${waitLimit.retryAfterSeconds}s.`;
         const headers = rateLimitHeaders(waitLimit);

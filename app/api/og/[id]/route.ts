@@ -281,7 +281,17 @@ export async function GET(
   ];
 
   // Allowlist before touching Redis: junk ids never reach the network.
-  const receipt = isValidReceiptId(id) ? await getReceiptById(id) : null;
+  let receipt: Receipt | null = null;
+  if (isValidReceiptId(id)) {
+    try {
+      receipt = await getReceiptById(id);
+    } catch {
+      return new Response("Receipt store unavailable.", {
+        status: 503,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+  }
 
   if (!receipt) {
     return new ImageResponse(renderFallbackCard(), {
