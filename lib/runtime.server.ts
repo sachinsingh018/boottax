@@ -754,8 +754,7 @@ async function runRuntimeMeasurement(
         return outcome(504, {
           state: "timeout",
           receiptId,
-          message:
-            "Runtime experiment exceeded its independent budget; no measurement claim is made.",
+          message: "Runtime measurement timed out; no measurement claim is made.",
         });
       }
       return outcome(503, {

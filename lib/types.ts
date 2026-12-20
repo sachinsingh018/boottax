@@ -147,6 +147,7 @@ export type SseStage =
 export type ProfileErrorCode =
   | "INVALID_PACKAGE"
   | "NOT_FOUND"
+  | "INSTALL_FAILED"
   | "RATE_LIMITED"
   | "UNSUPPORTED_ECOSYSTEM"
   | "INTERNAL_ERROR";

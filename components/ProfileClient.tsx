@@ -24,7 +24,11 @@ import {
   type SseProgressEvent,
   type SseStage,
 } from "@/lib/types";
-import { extractPackageFromCommand, isValidEcosystem } from "@/lib/validate";
+import {
+  extractCommandSpec,
+  isValidEcosystem,
+  validatePackageSpec,
+} from "@/lib/validate";
 
 interface ProfileClientProps {
   initialReceipt?: Receipt | null;
@@ -47,6 +51,13 @@ const PRIMARY_DEMOS = [
   },
   { ecosystem: "npm", pkg: "zod", label: "Zod", hint: "Schema validator" },
   { ecosystem: "npm", pkg: "valibot", label: "Valibot", hint: "Lean validator" },
+] as const;
+
+const PYPI_PRIMARY_DEMOS = [
+  { ecosystem: "pypi", pkg: "requests", label: "requests", hint: "HTTP client" },
+  { ecosystem: "pypi", pkg: "fastapi", label: "fastapi", hint: "Web framework" },
+  { ecosystem: "pypi", pkg: "pydantic", label: "pydantic", hint: "Data validation" },
+  { ecosystem: "pypi", pkg: "httpx", label: "httpx", hint: "Async HTTP client" },
 ] as const;
 
 const FEATURED_RECOMMENDATIONS = [
@@ -84,7 +95,9 @@ export function ProfileClient({
   onVmActivityChange,
   belowControls,
 }: ProfileClientProps) {
-  const [ecosystem, setEcosystem] = useState<Ecosystem>("npm");
+  const [ecosystem, setEcosystem] = useState<Ecosystem>(
+    initialReceipt?.ecosystem === "pypi" && enablePypi ? "pypi" : "npm"
+  );
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [events, setEvents] = useState<SseProgressEvent[]>([]);
@@ -106,6 +119,7 @@ export function ProfileClient({
     attribution?: AdviceAttribution;
   } | null>(null);
   const esRef = useRef<EventSource | null>(null);
+  const inFlightRef = useRef(false);
   const pendingBaselineRef = useRef<{
     baseline: Receipt;
     caveat?: string;
@@ -131,6 +145,7 @@ export function ProfileClient({
 
   useEffect(
     () => () => {
+      inFlightRef.current = false;
       closeStream();
       onVmActivityChange?.(false);
     },
@@ -150,9 +165,11 @@ export function ProfileClient({
         autoAdvice?: boolean;
       }
     ) => {
+      if (inFlightRef.current) return;
       setMoreOpen(false);
       const shouldAutoOpenAdvice = options?.autoAdvice === true;
-      const cleaned = extractPackageFromCommand(rawPkg);
+      const detected = extractCommandSpec(rawPkg);
+      const cleaned = detected.pkg;
       if (!cleaned) {
         setErrorMsg(
           "Enter an npm package or MCP server name (e.g. @modelcontextprotocol/server-filesystem)."
@@ -160,13 +177,27 @@ export function ProfileClient({
         return;
       }
 
+      let effectiveEco: Ecosystem = eco;
+      if (detected.ecosystem === "pypi" && enablePypi) {
+        effectiveEco = "pypi";
+      } else if (detected.ecosystem === "npm") {
+        effectiveEco = "npm";
+      }
+
+      const validated = validatePackageSpec(cleaned, effectiveEco);
+      if (!validated.ok) {
+        setErrorMsg(validated.error);
+        return;
+      }
+
+      inFlightRef.current = true;
       closeStream();
       reportVmActivity(false);
       pendingBaselineRef.current = options?.pairedBaseline ?? null;
       setReopenAdviceId(null);
       setExactPair(null);
       setInput(cleaned);
-      setEcosystem(eco);
+      setEcosystem(effectiveEco);
       setLoading(true);
       setErrorMsg(null);
       setEvents([]);
@@ -176,7 +207,7 @@ export function ProfileClient({
       retainedProvenanceRef.current = receipt ? provenance : null;
       if (receipt) setProvenance("previous");
 
-      const url = `/api/profile?ecosystem=${encodeURIComponent(eco)}&pkg=${encodeURIComponent(cleaned)}`;
+      const url = `/api/profile?ecosystem=${encodeURIComponent(effectiveEco)}&pkg=${encodeURIComponent(cleaned)}`;
       const es = new EventSource(url);
       esRef.current = es;
 
@@ -188,6 +219,7 @@ export function ProfileClient({
 
       const finishStream = () => {
         if (!isActive()) return;
+        inFlightRef.current = false;
         setLoading(false);
         closeStream();
         reportVmActivity(false);
@@ -254,7 +286,7 @@ export function ProfileClient({
               pairedBaseline &&
               next.status === "MEASURED" &&
               pairedBaseline.baseline.id !== next.id &&
-              next.ecosystem === eco && next.pkg === cleaned &&
+              next.ecosystem === effectiveEco && next.pkg === validated.pkg &&
               pairedBaseline.baseline.pkg !== next.pkg
             ) {
               setExactPair({
@@ -366,18 +398,23 @@ export function ProfileClient({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // Guard implicit (Enter-key) submissions: a second run would boot a second VM.
-    if (loading) return;
+    if (loading || inFlightRef.current) return;
     startProfile(input, ecosystem);
   };
 
+  const activePrimaryDemos =
+    ecosystem === "pypi" && enablePypi ? PYPI_PRIMARY_DEMOS : PRIMARY_DEMOS;
   const demoPills = enablePypi
-    ? DEMO_PACKAGES
+    ? DEMO_PACKAGES.filter((demo) => demo.ecosystem === ecosystem)
     : DEMO_PACKAGES.filter((demo) => demo.ecosystem === "npm");
   const primaryKeys = new Set<string>(
-    PRIMARY_DEMOS.map((demo) => `${demo.ecosystem}:${demo.pkg}`)
+    activePrimaryDemos.map((demo) => `${demo.ecosystem}:${demo.pkg}`)
   );
   const secondaryDemos = demoPills.filter(
     (demo) => !primaryKeys.has(`${demo.ecosystem}:${demo.pkg}`)
+  );
+  const filteredFeatured = FEATURED_RECOMMENDATIONS.filter(
+    (item) => item.ecosystem === ecosystem
   );
 
   const latestEvent = events.length > 0 ? events[events.length - 1] : null;
@@ -410,7 +447,7 @@ export function ProfileClient({
         ? "vm"
         : loading
           ? "busy"
-          : receipt && provenance === "measured"
+          : receipt
             ? "done"
             : "idle";
   const ledClass =
@@ -447,7 +484,15 @@ export function ProfileClient({
       : ledTone === "busy"
         ? "Busy"
         : ledTone === "done"
-          ? "Sealed"
+          ? provenance === "measured"
+            ? "Sealed"
+            : provenance === "retrieved" || provenance === "shared"
+              ? "Cached"
+              : provenance === "partial"
+                ? "Partial"
+                : provenance === "sample"
+                  ? "Sample"
+                  : "Printed"
           : ledTone === "error"
             ? "Error"
             : ledTone === "partial"
@@ -484,7 +529,7 @@ export function ProfileClient({
                       const next = e.target.value;
                       if (isValidEcosystem(next)) setEcosystem(next);
                     }}
-                    className="min-h-11 max-w-[36%] rounded-md border border-zinc-700 bg-zinc-900/90 px-3 py-2.5 font-mono text-base text-zinc-100 shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)] transition-colors hover:border-zinc-500 focus:border-amber-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 sm:text-sm"
+                    className="min-h-11 shrink-0 whitespace-nowrap rounded-md border border-zinc-700 bg-zinc-900/90 px-3 py-2.5 font-mono text-base text-zinc-100 shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)] transition-colors hover:border-zinc-500 focus:border-amber-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 sm:text-sm"
                   >
                     <option value="npm">npm</option>
                     <option value="pypi">pypi (uv)</option>
@@ -537,7 +582,7 @@ export function ProfileClient({
               <span className="mr-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-400">
                 Examples
               </span>
-              {PRIMARY_DEMOS.map((demo) => (
+              {activePrimaryDemos.map((demo) => (
                 <button
                   key={`${demo.ecosystem}:${demo.pkg}`}
                   type="button"
@@ -583,39 +628,41 @@ export function ProfileClient({
             )}
           </form>
 
-          <div id="featured-examples" className={`${moreOpen ? "flex" : "hidden"} flex-col gap-2 sm:flex`}>
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
-                Compare alternatives
-              </span>
-              <span className="text-xs text-zinc-400">
-                Profiles the first package and checks saved alternatives.
-              </span>
+          {filteredFeatured.length > 0 && (
+            <div id="featured-examples" className={`${moreOpen ? "flex" : "hidden"} flex-col gap-2 sm:flex`}>
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
+                  Compare alternatives
+                </span>
+                <span className="text-xs text-zinc-400">
+                  Profiles the first package and checks saved alternatives.
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {filteredFeatured.map((item) => (
+                  <button
+                    key={`${item.ecosystem}:${item.base}:${item.target}`}
+                    type="button"
+                    disabled={loading}
+                    onClick={() =>
+                      startProfile(item.base, item.ecosystem, {
+                        autoAdvice: true,
+                      })
+                    }
+                    title={`Profile ${item.base}, then show alternatives such as ${item.target}`}
+                    className="min-h-11 cursor-pointer rounded-md border border-zinc-700 bg-zinc-900/60 px-2.5 py-2 font-mono text-[11px] text-zinc-200 transition-[border-color,background-color,transform] duration-150 hover:-translate-y-px hover:border-amber-400/70 hover:text-amber-100 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {item.base}
+                    <span aria-hidden="true" className="text-amber-400">
+                      {" "}
+                      →{" "}
+                    </span>
+                    <span className="text-zinc-400">{item.target}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {FEATURED_RECOMMENDATIONS.map((item) => (
-                <button
-                  key={`${item.ecosystem}:${item.base}:${item.target}`}
-                  type="button"
-                  disabled={loading}
-                  onClick={() =>
-                    startProfile(item.base, item.ecosystem, {
-                      autoAdvice: true,
-                    })
-                  }
-                  title={`Profile ${item.base}, then show alternatives such as ${item.target}`}
-                  className="min-h-11 cursor-pointer rounded-md border border-zinc-700 bg-zinc-900/60 px-2.5 py-2 font-mono text-[11px] text-zinc-200 transition-[border-color,background-color,transform] duration-150 hover:-translate-y-px hover:border-amber-400/70 hover:text-amber-100 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {item.base}
-                  <span aria-hidden="true" className="text-amber-400">
-                    {" "}
-                    →{" "}
-                  </span>
-                  <span className="text-zinc-400">{item.target}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
 
           <div className="flex flex-col gap-1.5 sm:gap-2 has-[p:empty:only-child]:hidden min-w-0">
             <p
@@ -720,6 +767,7 @@ export function ProfileClient({
                     enablePypi={enablePypi}
                     enableRuntime={enableRuntime}
                     reopenAdvice={reopenAdviceId === receipt.id}
+                    onAdviceOpened={() => setReopenAdviceId(null)}
                     afterSummary={
                       showLighterSection ? (
                         <LighterSection

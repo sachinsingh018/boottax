@@ -11,8 +11,7 @@ function disabledResponse(): NextResponse {
   return NextResponse.json(
     {
       state: "disabled",
-      message:
-        "Experimental runtime tax measurement is disabled. Set ENABLE_RUNTIME_TAX=true to enable.",
+      message: "Runtime measurement is currently disabled.",
     },
     { status: 404, headers: NO_STORE }
   );

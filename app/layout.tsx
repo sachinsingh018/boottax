@@ -28,17 +28,17 @@ const siteUrl = resolveSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "BootTax — Clean-Room Cold-Install Receipts for npm & MCP",
+  title: "BootTax: Clean-Room Cold-Install Receipts for npm, PyPI & MCP",
   description:
-    "Paste any npm package or MCP server. We install it in an isolated Linux microVM and print an audited thermal receipt of its real disk weight, transitive deps, and install hooks.",
+    "Paste any npm or PyPI package or MCP server. We install it in an isolated Linux microVM and print an audited thermal receipt of its real disk weight, transitive deps, and install hooks.",
   icons: {
     icon: "/boottax-logo.jpg",
     apple: "/boottax-logo.jpg",
   },
   openGraph: {
-    title: "BootTax — Clean-Room Cold-Install Receipts",
+    title: "BootTax: Clean-Room Cold-Install Receipts for npm, PyPI & MCP",
     description:
-      "Measure the real disk weight, dependency explosion, and install hooks of any npm or MCP package in seconds.",
+      "Measure the real disk weight, dependency explosion, and install hooks of any npm, PyPI, or MCP package in seconds.",
     type: "website",
   },
 };

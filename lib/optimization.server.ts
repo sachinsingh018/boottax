@@ -501,7 +501,7 @@ async function runOptimization(
       policy: OPT_DEDUPE_POLICY,
       reason: "dedupe-disabled",
       message:
-        "Experimental deduplication is disabled in V7: no live isolated validation of install + npm dedupe + consistency/import checks was run, and the current optimizer time ceiling may not fit it. No starter ZIP is offered for dedupe.",
+        "Experimental deduplication is currently disabled because live isolated validation is not enabled for dedupe runs. No starter ZIP is offered for dedupe.",
     });
   }
   if (policy !== OPT_POLICY) {

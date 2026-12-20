@@ -127,8 +127,33 @@ class ReceiptCommandTests(unittest.TestCase):
         receipt = dict(ecosystem="npm", pkg="@scope/tool", resolvedVersion="1.2.3",
                        verdict="MODERATE", status="MEASURED")
         text = agent.format_receipt({"ok": True, "receipt": receipt}, npx_requested=True)
-        self.assertLess(text.index("MODERATE"), text.index("npx @scope/tool@1.2.3"))
-        self.assertNotIn("npx -y", text)
+        self.assertLess(text.index("MODERATE"), text.index("npm install -- @scope/tool@1.2.3"))
+        self.assertNotIn("npx ", text)
+
+    def test_server_tool_review_install_command_is_authoritative(self):
+        receipt = dict(ecosystem="npm", pkg="@scope/tool", resolvedVersion="1.2.3",
+                       verdict="MODERATE", status="MEASURED")
+        text = agent.format_receipt(
+            {
+                "ok": True,
+                "receipt": receipt,
+                "toolReview": {"installCommand": "npm install -- @scope/tool@1.2.3"},
+            },
+            npx_requested=True,
+        )
+        self.assertIn("`npm install -- @scope/tool@1.2.3`", text)
+        self.assertNotIn("npx ", text)
+
+        custom_text = agent.format_receipt(
+            {
+                "ok": True,
+                "receipt": receipt,
+                "toolReview": {"installCommand": "pnpm add @scope/tool@1.2.3"},
+            },
+            npx_requested=True,
+        )
+        self.assertIn("`pnpm add @scope/tool@1.2.3`", custom_text)
+        self.assertNotIn("npx ", custom_text)
 
     def test_missing_partial_or_unsafe_receipts_never_offer_commands(self):
         receipt = dict(ecosystem="pypi", pkg="requests", resolvedVersion="2.32.3",

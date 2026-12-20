@@ -1195,7 +1195,7 @@ export function CapabilityFitPanel({
         matchResult.state !== "ok" && (
           <p className="mt-2.5 text-[11px] leading-relaxed text-zinc-700">
             {matchResult.state === "unsupported"
-              ? "This package has no reviewed capability catalog entry. Standard advice remains available above."
+              ? "This package has no reviewed capability catalog entry. Standard advice remains available below."
               : matchResult.state === "partial"
                 ? "Partial measurement: capability matching requires a complete measured receipt."
                 : matchResult.reason ??

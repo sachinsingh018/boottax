@@ -28,21 +28,21 @@ export const STAGE_DEFINITIONS: readonly StageDefinition[] = [
     sseStages: ["validating"],
     summary: "Allowlist gate, then npm registry check.",
     detail:
-      "Every package or command is extracted and checked against a strict package-spec allowlist before Redis, the registry or a VM is touched. npm packages are checked against the public registry ahead of a VM run; typos and missing packages fail without booting a microVM. PyPI runs are gated behind ENABLE_PYPI_V2.",
-    sourceHints: ["lib/validate.ts", "app/api/profile/route.ts", "lib/npm-registry.ts"],
+      "Every package or command is extracted and checked against a strict package-spec allowlist before Redis, the registry or a VM is touched. npm packages are checked against the public registry ahead of a VM run; typos and missing packages fail without booting a microVM.",
+    sourceHints: [],
     commands: [],
   },
   {
     id: "cache",
     label: "Cache",
     sseStages: ["cache_hit", "waiting_inflight"],
-    summary: "24h Redis cache and 30s singleflight lock.",
+    summary: "24h Redis cache and 60s singleflight lock.",
     detail:
-      "A measured receipt is cached for 24 hours under its resolved version. An uncached request takes a 30-second Redis singleflight lease (SET NX EX 30) so concurrent visitors join the existing run instead of booting another VM. Cache hits skip the VM and install entirely and keep the original cold install time separate from retrieval time.",
-    sourceHints: ["lib/redis.ts"],
+      "A measured receipt is cached for 24 hours under its resolved version. An uncached request takes a 60-second Redis singleflight lease (SET NX EX 60) so concurrent visitors join the existing run instead of booting another VM. Cache hits skip the VM and install entirely and keep the original cold install time separate from retrieval time.",
+    sourceHints: [],
     commands: [
       { label: "Cache TTL", code: "CACHE_TTL_SECONDS = 60 * 60 * 24" },
-      { label: "Inflight lease", code: "SET <inflight key> <token> NX EX 30" },
+      { label: "Inflight lease", code: "SET <inflight key> <token> NX EX 60" },
     ],
   },
   {
@@ -52,7 +52,7 @@ export const STAGE_DEFINITIONS: readonly StageDefinition[] = [
     summary: "Disposable Luxor Linux microVM per uncached run.",
     detail:
       "Each uncached leader boots an ephemeral Luxor microVM and runs the probe script. The VM is discarded after the run and is never reused as a package cache across users. Sandbox failures are reported as infrastructure errors, never stamped as a package measurement.",
-    sourceHints: ["lib/luxor.ts", "app/api/profile/route.ts"],
+    sourceHints: [],
     commands: [{ label: "Runner", code: "runScriptInLuxorSandbox({ script, guestTimeoutSec: 10, hostTimeoutMs: 12_000 })" }],
   },
   {
@@ -62,7 +62,7 @@ export const STAGE_DEFINITIONS: readonly StageDefinition[] = [
     summary: "npm or uv install, then scoped measurement.",
     detail:
       "The exact resolved version or tag target is installed in a temporary clean-room directory. npm uses the standard installer; PyPI uses uv with an isolated virtual environment. Total disk weight is measured with du -sb on the installed tree; the top-5 per-package breakdown expands scoped npm packages as node_modules/@scope/pkg rather than collapsing them to @scope. Package lifecycle hooks are recorded as declarations, not proof of execution or safety.",
-    sourceHints: ["lib/probes.ts"],
+    sourceHints: [],
     commands: [
       {
         label: "npm install",
@@ -89,7 +89,7 @@ export const STAGE_DEFINITIONS: readonly StageDefinition[] = [
     summary: "Persist permanent receipt plus 24h cache entry.",
     detail:
       "Measured results are sealed as a permanent /r/<id> receipt, written to the 24h version cache and recent feed, and can power the README badge and Open Graph share card. Timeouts become a TIMED_OUT_HEAVY partial estimate with a fallback reason; they are excluded from rankings and optimization claims.",
-    sourceHints: ["lib/redis.ts", "lib/probes.ts", "lib/format.ts"],
+    sourceHints: [],
     commands: [
       { label: "Receipt record", code: "SET receipt:<id> <receipt>" },
       { label: "Version cache", code: "SET cache:<eco>:<pkg>:<resolvedVersion> <receipt> EX 86400" },

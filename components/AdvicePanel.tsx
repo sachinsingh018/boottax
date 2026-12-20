@@ -593,7 +593,7 @@ function AlternativeCard({
         }
         disabled={!enablePypi && alternative.ecosystem === "pypi"}
         aria-label={`Measure alternative ${alternative.pkg}`}
-        className="min-h-11 w-full cursor-pointer rounded-sm bg-[#18181B] px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FAF8F2] transition hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181B] sm:w-auto"
+        className="min-h-11 w-full cursor-pointer rounded-sm bg-[#18181B] px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FAF8F2] transition hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181B] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#18181B] sm:w-auto"
       >
         {!enablePypi && alternative.ecosystem === "pypi" ? "PyPI profiling unavailable" : "Measure alternative"}
       </button>
@@ -674,13 +674,16 @@ export function AdvicePanel({
         return;
       }
       if (
+        (!response.ok && !parsed?.state) ||
         !parsed ||
         typeof parsed.state !== "string" ||
         (parsed.base && parsed.base.id !== requestedId)
       ) {
         setAdvice(null);
         setErrorMsg(
-          "Advice returned an unexpected response. Retry in a moment."
+          !response.ok
+            ? "Could not load advice right now. Retry in a moment."
+            : "Advice returned an unexpected response. Retry in a moment."
         );
         setPhase("error");
         return;
@@ -1025,6 +1028,31 @@ export function AdvicePanel({
               {displayAdvice.state === "unavailable"
                 ? "The advice service is temporarily unavailable. Retry in a moment."
                 : "This receipt is not eligible for advice."}
+            </p>
+            <button
+              type="button"
+              onClick={fetchAdvice}
+              className="min-h-11 w-full cursor-pointer rounded-sm border border-[#18181B] px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181B] sm:w-auto"
+            >
+              Retry advice
+            </button>
+          </div>
+        )}
+
+      {phase === "done" &&
+        (!displayAdvice ||
+          ![
+            "ready",
+            "missing",
+            "partial",
+            "native",
+            "unsupported",
+            "unavailable",
+            "invalid",
+          ].includes(displayAdvice.state)) && (
+          <div className="flex flex-col gap-2 text-[11px] leading-relaxed text-zinc-800">
+            <p role="alert">
+              Advice returned an unexpected state. Retry in a moment.
             </p>
             <button
               type="button"

@@ -26,9 +26,17 @@ export function VersionCompare({ receipt, group }: { group?: string; receipt: Re
     try {
       const query = new URLSearchParams({ ecosystem: receipt.ecosystem, pkg: receipt.pkg, version: target });
       const response = await fetch(`/compare/api/version?${query}`, { cache: "no-store" });
-      const body = await response.json();
-      if (!response.ok) setMessage(body.error || "Comparison unavailable.");
-      else setResult(body.receipt);
+      let body: { found?: boolean; message?: string; error?: string; receipt?: Receipt } | null = null;
+      try {
+        body = (await response.json()) as { found?: boolean; message?: string; error?: string; receipt?: Receipt };
+      } catch {
+        setMessage("Comparison service returned an unexpected response.");
+        return;
+      }
+      if (!response.ok) setMessage(body?.error || "Comparison unavailable.");
+      else if (body?.found === false || !body?.receipt) {
+        setMessage(body?.message || "No matching receipt in the 24-hour cache. Profile that release in another tab and retry.");
+      } else setResult(body.receipt);
     } catch {
       setMessage("Cannot reach the receipt store. Try again shortly.");
     } finally {
@@ -52,7 +60,7 @@ export function VersionCompare({ receipt, group }: { group?: string; receipt: Re
           {busy ? "Checking…" : "Compare"}
         </button>
       </form>
-      {message && <p role="status" className="mb-3 break-all text-amber-950">{message} <code>{spec}</code></p>}
+      {message && <p role="status" className="mb-3 break-words text-amber-950">{message} <code className="break-all">{spec}</code></p>}
       {result && delta && (
         <div role="status" className="mb-3 space-y-2 break-words">
           <p className="font-semibold">{receipt.resolvedVersion} → {result.resolvedVersion}</p>

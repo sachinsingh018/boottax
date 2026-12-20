@@ -53,6 +53,10 @@ interface ThermalReceiptProps {
   enablePypi?: boolean;
   /** Server feature flag for experimental Runtime Tax / MCP Context Tax. */
   enableRuntime?: boolean;
+  /** Hide the compare alternative footer link (e.g. when already on compare page). */
+  hideCompareLink?: boolean;
+  /** Callback fired after reopenAdvice programmatically opens the advice accordion. */
+  onAdviceOpened?: () => void;
 }
 
 type CopyKind = "permalink" | "badge";
@@ -132,10 +136,20 @@ export function ThermalReceipt({
   enableOptimizer = false,
   enablePypi = false,
   enableRuntime = false,
+  hideCompareLink = false,
+  onAdviceOpened,
 }: ThermalReceiptProps) {
   const group = useId();
   const paper = useRef<HTMLElement>(null);
+  const adviceDetailsRef = useRef<HTMLDetailsElement>(null);
   const [runtime, setRuntime] = useState<{ id: string; label: string } | null>(null);
+
+  useEffect(() => {
+    if (reopenAdvice && adviceDetailsRef.current) {
+      adviceDetailsRef.current.open = true;
+      onAdviceOpened?.();
+    }
+  }, [reopenAdvice, onAdviceOpened]);
   useEffect(() => {
     let restore: (() => void)[] = [];
     function expand() {
@@ -558,11 +572,11 @@ export function ThermalReceipt({
                   receipt.status
                 )}
               </p>
-              <details className="group shrink-0">
-                <summary className="cursor-pointer list-none rounded border border-zinc-400 bg-white/70 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-800 transition hover:border-[#18181B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181B]">
+              <details className="group w-full max-w-full sm:w-auto">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded border border-zinc-400 bg-white/70 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-800 transition hover:border-[#18181B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181B]">
                   How ratings work
                 </summary>
-                <ul className="mt-2 w-full min-w-[230px] space-y-1 rounded border border-zinc-400 bg-white p-2.5 text-[10px] leading-snug text-zinc-800 shadow-sm">
+                <ul className="mt-2 w-full max-w-full space-y-1 rounded border border-zinc-400 bg-white p-2.5 text-[10px] leading-snug text-zinc-800 shadow-sm">
                   <li>
                     <strong>Featherweight:</strong> under 2 MB and fewer than 5
                     deps
@@ -647,7 +661,7 @@ export function ThermalReceipt({
         )}
 
         <div className="receipt-folds mt-3" key={receipt.id}>
-          <details name={group} open={reopenAdvice || undefined}>
+          <details ref={adviceDetailsRef} name={group}>
             <summary>Make it lighter</summary>
             <div className="fold-body">
         {afterSummary ? (
@@ -791,7 +805,7 @@ export function ThermalReceipt({
           </div>
           <Link
             href={`/r/${receipt.id}`}
-            className="break-all text-zinc-700 underline decoration-zinc-400 underline-offset-2 hover:text-[#18181B]"
+            className="inline-flex min-h-11 items-center py-2 break-all text-zinc-700 underline decoration-zinc-400 underline-offset-2 hover:text-[#18181B]"
           >
             {permalink}
           </Link>
@@ -830,12 +844,14 @@ export function ThermalReceipt({
             >
               {exportStatus === "done" ? "JSON DOWNLOADED ✓" : "EXPORT JSON"}
             </button>
-            {compareHref && !isPartial && (
+            {!hideCompareLink && compareHref && !isPartial && (
               <Link
                 href={compareHref}
                 className="inline-flex min-h-11 items-center rounded-sm border border-[#18181B] px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider transition hover:bg-[#18181B] hover:text-[#FAF8F2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181B]"
               >
-                Compare latest
+                {alternative?.partnerPkg
+                  ? `Compare vs ${alternative.partnerPkg}`
+                  : "Compare alternative"}
               </Link>
             )}
           </div>

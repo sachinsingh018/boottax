@@ -212,17 +212,13 @@ function sanitizeUrlList(raw: unknown): string[] {
 
 export function getV7OverlayAttribution(): AdviceAttribution {
   const attr = v7Overlay.attribution ?? {};
-  const attribution: AdviceAttribution = {
+  return {
     project:
       typeof attr.project === "string"
         ? attr.project
-        : "BootTax V7 reviewed alternatives overlay",
+        : "BootTax reviewed alternatives",
     license: typeof attr.license === "string" ? attr.license : "Project review",
   };
-  if (typeof attr.sourceUrl === "string") {
-    attribution.sourceUrl = attr.sourceUrl;
-  }
-  return attribution;
 }
 
 function v7SourceUrls(raw: unknown): Record<string, string> | undefined {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ThermalReceipt } from "@/components/ThermalReceipt";
 import {
   compareMeasured,
@@ -14,7 +15,7 @@ import { validatePackageSpec } from "@/lib/validate";
 export const dynamic = "force-dynamic";
 
 interface CompareProps {
-  params: Promise<{ pkgA: string; pkgB: string }>;
+  params: Promise<{ slug: string[] }>;
 }
 
 /** Per-side lookup outcome: a store outage must never read as "not profiled". */
@@ -63,9 +64,18 @@ function decodeSegment(raw: string): string {
 
 export default async function ComparePage({ params }: CompareProps) {
   // Vercel may leave %40/%2F percent-encoded in dynamic path segments.
-  const { pkgA: rawPkgA, pkgB: rawPkgB } = await params;
-  const pkgA = decodeSegment(rawPkgA);
-  const pkgB = decodeSegment(rawPkgB);
+  const { slug: rawSlug } = await params;
+  const segments = rawSlug.map(decodeSegment);
+  const vsIndex = segments.findIndex((s) => s.toLowerCase() === "vs");
+  if (vsIndex <= 0 || vsIndex >= segments.length - 1) {
+    notFound();
+  }
+  const pkgA = segments.slice(0, vsIndex).join("/");
+  const pkgB = segments.slice(vsIndex + 1).join("/");
+  if (!pkgA || !pkgB) {
+    notFound();
+  }
+
   const [a, b] = await Promise.all([lookup(pkgA), lookup(pkgB)]);
 
   const recA = a.state === "found" ? a.receipt : null;
@@ -130,6 +140,10 @@ export default async function ComparePage({ params }: CompareProps) {
         </span>
       </div>
 
+      <h1 className="break-words font-mono text-xl font-bold tracking-tight text-zinc-50 sm:text-2xl">
+        Compare {pkgA} vs {pkgB}
+      </h1>
+
       {comparison?.ok ? (
         <div className="rounded-md border border-amber-400/50 bg-zinc-900 p-4 text-center font-mono">
           <div className="text-xs uppercase tracking-widest text-amber-400">
@@ -185,7 +199,7 @@ export default async function ComparePage({ params }: CompareProps) {
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
           {recA ? (
-            <ThermalReceipt receipt={recA} compact />
+            <ThermalReceipt receipt={recA} compact hideCompareLink />
           ) : (
             <div className="rounded border border-zinc-800 p-6 font-mono text-sm text-zinc-300">
               <code className="break-all">{pkgA}</code>
@@ -203,7 +217,7 @@ export default async function ComparePage({ params }: CompareProps) {
         </div>
         <div>
           {recB ? (
-            <ThermalReceipt receipt={recB} compact />
+            <ThermalReceipt receipt={recB} compact hideCompareLink />
           ) : (
             <div className="rounded border border-zinc-800 p-6 font-mono text-sm text-zinc-300">
               <code className="break-all">{pkgB}</code>

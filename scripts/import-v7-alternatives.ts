@@ -206,7 +206,7 @@ export interface Overlay {
   attribution: {
     project: string;
     license: string;
-    sourceUrl: string;
+    sourceUrl?: string;
   };
   counts: {
     packageAlternatives: number;
@@ -1189,9 +1189,8 @@ export function buildOverlay(ledger: Ledger): Overlay {
     kind: "boottax-v7-reviewed-alternatives-overlay",
     reviewedOn: ledger.reviewedOn,
     attribution: {
-      project: "BootTax V7 reviewed alternatives overlay",
+      project: "BootTax reviewed alternatives",
       license: "Project review",
-      sourceUrl: `https://github.com/boottax/boottax/blob/main/${LEDGER_PATH}`,
     },
     counts: {
       packageAlternatives: packageAlternatives.length,

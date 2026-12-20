@@ -71,20 +71,50 @@ function hasOnlyPinEquals(input: string, ecosystem: Ecosystem): boolean {
   return input[firstEq + 1] === "=" && input.indexOf("=", firstEq + 2) === -1;
 }
 
+const COMMAND_PREFIXES: ReadonlyArray<{
+  re: RegExp;
+  ecosystem: Ecosystem;
+}> = [
+  { re: /^uv\s+pip\s+install\s+/i, ecosystem: "pypi" },
+  { re: /^pip3?\s+install\s+/i, ecosystem: "pypi" },
+  { re: /^uvx\s+/i, ecosystem: "pypi" },
+  { re: /^pip3?\s+/i, ecosystem: "pypi" },
+  { re: /^npm\s+(?:i|install)\s+/i, ecosystem: "npm" },
+  { re: /^pnpm\s+(?:add|dlx)\s+/i, ecosystem: "npm" },
+  { re: /^yarn\s+add\s+/i, ecosystem: "npm" },
+  { re: /^npx\s+/i, ecosystem: "npm" },
+  { re: /^bunx\s+/i, ecosystem: "npm" },
+];
+
+/**
+ * Extracts the package token and inferred ecosystem from pasted CLI snippets
+ * such as `npx -y @playwright/mcp` or `uv pip install -U mcp-server-git`.
+ * The returned `pkg` MUST still pass validatePackageSpec().
+ */
+export function extractCommandSpec(raw: string): {
+  pkg: string;
+  ecosystem: Ecosystem | null;
+} {
+  const trimmed = raw.trim();
+  for (const { re, ecosystem } of COMMAND_PREFIXES) {
+    const match = trimmed.match(re);
+    if (match) {
+      const rest = trimmed.slice(match[0].length).trim();
+      const tokens = rest ? rest.split(/\s+/) : [];
+      const pkg = tokens.find((t) => !t.startsWith("-")) ?? "";
+      return { pkg, ecosystem };
+    }
+  }
+  return { pkg: trimmed, ecosystem: null };
+}
+
 /**
  * Convenience helper for the UI search box: extracts a single package token
  * from pasted CLI snippets such as `npx -y @playwright/mcp` or `npm i zod`.
  * The returned token MUST still pass validatePackageSpec().
  */
 export function extractPackageFromCommand(raw: string): string {
-  const trimmed = raw.trim();
-  const prefixRe =
-    /^(?:npx(?:\s+-y|\s+--yes)?|npm\s+(?:i|install)(?:\s+-g|\s+--global|\s+-D|\s+--save-dev)?|pnpm\s+(?:add|dlx)|yarn\s+add|bunx|uvx|uv\s+pip\s+install|pip3?\s+install)\s+/i;
-  const stripped = trimmed.replace(prefixRe, "").trim();
-  if (stripped !== trimmed) {
-    return stripped.split(/\s+/)[0] ?? "";
-  }
-  return trimmed;
+  return extractCommandSpec(raw).pkg;
 }
 
 export function isValidEcosystem(value: string): value is Ecosystem {

@@ -5,7 +5,7 @@ import { Redis } from "@upstash/redis";
 import type { Ecosystem, Receipt } from "./types";
 
 const CACHE_TTL_SECONDS = 60 * 60 * 24; // 24 hours
-const INFLIGHT_LOCK_TTL_SECONDS = 30; // SET NX EX 30
+const INFLIGHT_LOCK_TTL_SECONDS = 60; // SET NX EX 60
 const RECENT_FEED_KEY = "recent:receipts";
 const RECENT_FEED_MAX = 200;
 
@@ -295,7 +295,7 @@ export async function releaseInflightLock(
   try {
     await getRedis().eval(RELEASE_LOCK_LUA, [lock.key], [lock.token]);
   } catch {
-    // 30s EX TTL guarantees automatic lock expiration even on transient REST failures.
+    // 60s EX TTL guarantees automatic lock expiration even on transient REST failures.
   }
 }
 
@@ -304,14 +304,32 @@ export async function waitForInflightReceipt(
   pkg: string,
   version: string,
   maxWaitMs = 18_000,
-  pollIntervalMs = 500
+  pollIntervalMs = 500,
+  signal?: AbortSignal
 ): Promise<Receipt | null> {
+  if (signal?.aborted) return null;
   const deadline = Date.now() + maxWaitMs;
   const lockKey = inflightKey(ecosystem, pkg, version);
 
-  while (Date.now() < deadline) {
+  while (Date.now() < deadline && !signal?.aborted) {
     // `Promise.withResolvers()` is unavailable under the pinned ES2022 lib.
-    await new Promise<void>((resolve) => setTimeout(resolve, pollIntervalMs));
+    await new Promise<void>((resolve) => {
+      if (signal?.aborted) {
+        resolve();
+        return;
+      }
+      const onAbort = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(() => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve();
+      }, pollIntervalMs);
+      signal?.addEventListener("abort", onAbort, { once: true });
+    });
+
+    if (signal?.aborted) return null;
 
     const cached = await getCachedReceipt(ecosystem, pkg, version);
     if (cached) return cached;
@@ -329,6 +347,7 @@ export async function waitForInflightReceipt(
     }
   }
 
+  if (signal?.aborted) return null;
   return getCachedReceipt(ecosystem, pkg, version);
 }
 
@@ -346,6 +365,9 @@ function toRateLimitCheck(res: {
   remaining: number;
   reset: number;
 }): RateLimitCheck {
+  if (res.limit <= 0 || res.reset <= 0) {
+    throw new Error(STORAGE_UNAVAILABLE_MESSAGE);
+  }
   const retryAfterSeconds = Math.max(
     1,
     Math.ceil((res.reset - Date.now()) / 1000)

@@ -98,6 +98,7 @@
 
 /* Subtle paper fibre texture: keeps cream paper and dark ink fully legible. */
 .paper-texture {
+  color-scheme: light;
   background-color: #FAF8F2;
   background-image:
     repeating-linear-gradient(

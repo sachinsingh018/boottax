@@ -114,6 +114,10 @@ export interface RunProbeOptions {
   namePrefix?: string;
   /** Optional hook fired once VM reaches RUNNING state. */
   onVmReady?: (bootMs: number) => void;
+  /** Optional client abort signal to cancel boot or execution early. */
+  signal?: AbortSignal;
+  /** Optional hook receiving a cleanup promise when create() is abandoned. */
+  onAbandon?: (cleanup: Promise<void>) => void;
 }
 
 const DEFAULT_GUEST_TIMEOUT_SEC = 10;
@@ -176,15 +180,33 @@ async function raceWithTimeout<T>(
   promise: Promise<T>,
   timeoutMs: number,
   label: string,
-  onTimeout?: () => void
+  onTimeout?: () => void,
+  signal?: AbortSignal,
+  onAbortError?: () => Error
 ): Promise<T> {
   const started = Date.now();
+  if (signal?.aborted) {
+    onTimeout?.();
+    throw onAbortError
+      ? onAbortError()
+      : new LuxorSandboxError(`${label} aborted.`, "create");
+  }
   // Executor form, not Promise.withResolvers: the repo pins lib es2022, which
   // has no withResolvers typings. The cancel closure keeps the timer handle out
   // of this scope's type surface, so it clears cleanly under lib.dom or node.
   let cancel = () => {};
   const timeoutPromise = new Promise<never>((_, reject) => {
+    const handleAbort = () => {
+      clearTimeout(timer);
+      onTimeout?.();
+      reject(
+        onAbortError
+          ? onAbortError()
+          : new LuxorSandboxError(`${label} aborted.`, "create")
+      );
+    };
     const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", handleAbort);
       onTimeout?.();
       reject(
         new LuxorTimeoutError(
@@ -193,7 +215,11 @@ async function raceWithTimeout<T>(
         )
       );
     }, timeoutMs);
-    cancel = () => clearTimeout(timer);
+    signal?.addEventListener("abort", handleAbort, { once: true });
+    cancel = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", handleAbort);
+    };
   });
 
   try {
@@ -231,9 +257,10 @@ async function closeQuietly(session: Session): Promise<void> {
 function toCreateError(err: unknown, elapsedMs: number): LuxorError {
   if (err instanceof LuxorConfigError) return err;
   if (err instanceof LuxorBootTimeoutError) return err;
+  if (err instanceof LuxorSandboxError) return err;
   if (err instanceof LuxorTimeoutError || err instanceof WaitReadyFailedError) {
     return new LuxorBootTimeoutError(
-      "Luxor sandbox did not reach RUNNING inside the boot budget.",
+      "Clean-room sandbox timed out before starting.",
       elapsedMs
     );
   }
@@ -263,6 +290,7 @@ function toCreateError(err: unknown, elapsedMs: number): LuxorError {
 }
 
 function toExecError(err: unknown, elapsedMs: number): LuxorError {
+  if (err instanceof LuxorSandboxError) return err;
   if (err instanceof LuxorTimeoutError || err instanceof CommandTimeoutError) {
     return new LuxorTimeoutError(
       "Clean-room probe exceeded the sandbox execution ceiling.",
@@ -295,9 +323,18 @@ async function createSession(
   client: LuxorSandbox,
   createOptions: CreateOptions,
   bootTimeoutMs: number,
-  bootStart: number
+  bootStart: number,
+  signal?: AbortSignal,
+  onAbandon?: (cleanup: Promise<void>) => void
 ): Promise<CreatedSession> {
+  if (signal?.aborted) {
+    throw new LuxorSandboxError(
+      "Clean-room probe aborted before sandbox creation.",
+      "create"
+    );
+  }
   let abandoned = false;
+  let abandonReported = false;
   const pending = client.create({
     ...createOptions,
     waitReady: true,
@@ -307,7 +344,7 @@ async function createSession(
   const guarded: Promise<Session | null> = pending.then(
     async (session) => {
       if (!abandoned) return session;
-      // Late arrival after the boot ceiling: the VM is up and billing.
+      // Late arrival after the boot ceiling or abort: the VM is up and billing.
       await closeQuietly(session);
       return null;
     },
@@ -320,24 +357,36 @@ async function createSession(
     }
   );
 
+  const reportAbandon = () => {
+    abandoned = true;
+    if (!abandonReported) {
+      abandonReported = true;
+      onAbandon?.(guarded.then(() => undefined, () => undefined));
+    }
+  };
+
   let session: Session | null;
   try {
     session = await raceWithTimeout(
       guarded,
       bootTimeoutMs + HOST_GRACE_MS,
       "Luxor sandbox.create()",
-      () => {
-        abandoned = true;
-      }
+      reportAbandon,
+      signal,
+      () =>
+        new LuxorSandboxError(
+          "Clean-room probe aborted before sandbox creation.",
+          "create"
+        )
     );
   } catch (err) {
-    abandoned = true;
+    reportAbandon();
     throw toCreateError(err, Date.now() - bootStart);
   }
 
   if (!session) {
     throw new LuxorBootTimeoutError(
-      "Luxor sandbox did not reach RUNNING inside the boot budget.",
+      "Clean-room sandbox timed out before starting.",
       Date.now() - bootStart
     );
   }
@@ -348,7 +397,8 @@ async function createSession(
 async function execProbe(
   session: Session,
   command: string,
-  hostTimeoutMs: number
+  hostTimeoutMs: number,
+  signal?: AbortSignal
 ): Promise<ExecResult> {
   const started = Date.now();
   try {
@@ -358,7 +408,11 @@ async function execProbe(
     return await raceWithTimeout(
       session.exec(["bash", "-lc", command], { timeoutMs: hostTimeoutMs }),
       hostTimeoutMs + HOST_GRACE_MS,
-      "Luxor probe execution"
+      "Luxor probe execution",
+      undefined,
+      signal,
+      () =>
+        new LuxorSandboxError("Clean-room probe aborted by client.", "exec")
     );
   } catch (err) {
     throw toExecError(err, Date.now() - started);
@@ -395,6 +449,13 @@ export async function runScriptInLuxorSandbox(
       .slice(0, 24) || "boottax";
   const snapshotId = process.env.LUXOR_SNAPSHOT_ID?.trim() || undefined;
 
+  if (options.signal?.aborted) {
+    throw new LuxorSandboxError(
+      "Clean-room probe aborted before sandbox creation.",
+      "create"
+    );
+  }
+
   const client = getLuxorClient();
   const bootStart = Date.now();
 
@@ -410,7 +471,9 @@ export async function runScriptInLuxorSandbox(
       ...(snapshotId ? { snapshotId } : {}),
     },
     bootTimeoutMs,
-    bootStart
+    bootStart,
+    options.signal,
+    options.onAbandon
   );
 
   const sandboxBootMs = bootMs;
@@ -421,6 +484,7 @@ export async function runScriptInLuxorSandbox(
   // without an SDK payload attached; a successful close returns the result
   // unchanged, and a probe that already failed keeps its own error.
   let probeResult: SandboxExecResult | undefined;
+  let tryFailed = false;
   try {
     // Inside the try: a throwing onVmReady callback must still tear the VM down.
     options.onVmReady?.(sandboxBootMs);
@@ -433,7 +497,12 @@ export async function runScriptInLuxorSandbox(
       `timeout -k 2 ${guestTimeoutSec} bash /tmp/boottax-probe.sh`,
     ].join(" && ");
 
-    const rawResult = await execProbe(session, wrappedCommand, hostTimeoutMs);
+    const rawResult = await execProbe(
+      session,
+      wrappedCommand,
+      hostTimeoutMs,
+      options.signal
+    );
 
     const execMs = Date.now() - execStart;
     const exitCode =
@@ -446,7 +515,7 @@ export async function runScriptInLuxorSandbox(
     // Guest-agent spent the exec budget (resolves with TIMED_OUT).
     if (rawResult.status === "TIMED_OUT") {
       throw new LuxorTimeoutError(
-        `Clean-room probe exceeded the ${hostTimeoutMs}ms sandbox execution budget.`,
+        `Clean-room probe timed out after ${hostTimeoutMs}ms.`,
         execMs
       );
     }
@@ -460,14 +529,19 @@ export async function runScriptInLuxorSandbox(
     }
 
     probeResult = { exitCode, stdout, stderr, sandboxBootMs, execMs };
+  } catch (err) {
+    tryFailed = true;
+    throw err;
   } finally {
     try {
       await session.close();
     } catch {
-      throw new LuxorSandboxError(
-        "Luxor sandbox could not be terminated after the clean-room probe.",
-        "exec"
-      );
+      if (!tryFailed) {
+        throw new LuxorSandboxError(
+          "Luxor sandbox could not be terminated after the clean-room probe.",
+          "exec"
+        );
+      }
     }
   }
 

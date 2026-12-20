@@ -1,5 +1,5 @@
 // app/api/profile/route.ts
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { toolReview } from "@/lib/package-actions";
 import { computeVerdict } from "@/lib/format";
 import {
@@ -19,6 +19,7 @@ import {
   buildNpmProbeScript,
   buildPypiProbeScript,
   parseProbeOutput,
+  ProbeExecutionError,
   ProbeNotFoundError,
 } from "@/lib/probes";
 import {
@@ -68,6 +69,8 @@ const GENERIC_SANDBOX_ERROR =
   "Clean-room sandbox is temporarily unavailable. Please retry in a moment.";
 const GENERIC_INSTALL_ERROR =
   "Clean-room install failed before measurements completed.";
+const INSTALL_FAILED_MESSAGE =
+  "Package failed to install in the Linux clean-room sandbox (unsupported platform, missing native dependency, or installer failure).";
 const GENERIC_STORAGE_ERROR =
   "Receipt could not be sealed because storage is unavailable. Please retry.";
 
@@ -123,7 +126,8 @@ async function runProfilePipeline(
   rawPkg: string,
   rawEcosystem: string,
   reqHeaders: Headers,
-  emit: EmitFn
+  emit: EmitFn,
+  signal?: AbortSignal
 ): Promise<PipelineOutcome> {
   const startedAt = Date.now();
   emit("validating", "Validating package specifier...");
@@ -145,7 +149,8 @@ async function runProfilePipeline(
   }
 
   if (validated.ecosystem === "pypi" && process.env.ENABLE_PYPI_V2 !== "true") {
-    const msg = "PyPI/uv profiling launches in v2. Use ecosystem=npm for v1.";
+    const msg =
+      "PyPI profiling is not enabled on this instance. Use ecosystem=npm.";
     emit("error", msg, {
       error: { code: "UNSUPPORTED_ECOSYSTEM", message: msg },
     });
@@ -300,7 +305,8 @@ async function runProfilePipeline(
         validated.pkg,
         cacheVersion,
         18_000,
-        500
+        500,
+        signal
       );
     } catch {
       emit("error", GENERIC_STORAGE_ERROR, {
@@ -438,6 +444,14 @@ async function runProfilePipeline(
         guestTimeoutSec: 10,
         hostTimeoutMs: 12_000,
         namePrefix: `bt-${validated.ecosystem}`,
+        signal,
+        onAbandon: (p) => {
+          try {
+            after(() => p);
+          } catch {
+            // Outside Next.js request scope (e.g. unit tests)
+          }
+        },
         onVmReady: (bootMs) => {
           sandboxBootMs = bootMs;
           probeStarted = true;
@@ -463,15 +477,15 @@ async function runProfilePipeline(
         console.error(
           `[boottax/profile] Probe exited with code ${execResult.exitCode}.`
         );
-        emit("error", GENERIC_INSTALL_ERROR, {
-          error: { code: "INTERNAL_ERROR", message: GENERIC_INSTALL_ERROR },
+        emit("error", INSTALL_FAILED_MESSAGE, {
+          error: { code: "INSTALL_FAILED", message: INSTALL_FAILED_MESSAGE },
         });
         return {
-          httpStatus: 500,
+          httpStatus: 422,
           headers: extraHeaders,
           body: {
             ok: false,
-            error: { code: "INTERNAL_ERROR", message: GENERIC_INSTALL_ERROR },
+            error: { code: "INSTALL_FAILED", message: INSTALL_FAILED_MESSAGE },
           },
         };
       }
@@ -663,9 +677,24 @@ async function runProfilePipeline(
         };
       }
 
-      // ProbeExecutionError and every unexpected failure stay generic: install
-      // stderr is package-controlled text and SDK errors may name credentials,
-      // so nothing from the error object is logged or published.
+      if (err instanceof ProbeExecutionError) {
+        console.error("[boottax/profile] Package install failed in sandbox.");
+        emit("error", INSTALL_FAILED_MESSAGE, {
+          error: { code: "INSTALL_FAILED", message: INSTALL_FAILED_MESSAGE },
+        });
+        return {
+          httpStatus: 422,
+          headers: extraHeaders,
+          body: {
+            ok: false,
+            error: { code: "INSTALL_FAILED", message: INSTALL_FAILED_MESSAGE },
+          },
+        };
+      }
+
+      // Every unexpected failure stays generic: install stderr is
+      // package-controlled text and SDK errors may name credentials, so nothing
+      // from the error object is logged or published.
       const code: ProfileErrorCode = "INTERNAL_ERROR";
       console.error("[boottax/profile] Probe failed.");
       emit("error", GENERIC_INSTALL_ERROR, {
@@ -787,7 +816,13 @@ export async function GET(request: NextRequest): Promise<Response> {
       });
       return;
     }
-    await runProfilePipeline(rawPkg, rawEco, request.headers, emit);
+    await runProfilePipeline(
+      rawPkg,
+      rawEco,
+      request.headers,
+      emit,
+      request.signal
+    );
   };
 
   return createSseResponse(run, startedAt);
@@ -832,7 +867,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       rawPkg,
       rawEco,
       request.headers,
-      noopEmit
+      noopEmit,
+      request.signal
     );
     const result = outcome.body;
     const response = result.ok && result.receipt

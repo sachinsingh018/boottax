@@ -192,6 +192,12 @@ function OpportunitySummary({ opportunity }: { opportunity: OptimizeOpportunityS
       : opportunity.optionalOpportunity === "not-declared"
         ? "No optional dependencies declared for this package"
         : "Unknown — metadata missing or incomplete";
+  const opportunityBadge =
+    opportunity.optionalOpportunity === "possible"
+      ? "Possible target"
+      : opportunity.optionalOpportunity === "not-declared"
+        ? "Not declared"
+        : "Unknown";
   return (
     <div className="mt-2.5 flex flex-col gap-1 rounded border border-zinc-300 bg-white/50 p-2.5 text-[10px] leading-relaxed text-zinc-700">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -199,7 +205,7 @@ function OpportunitySummary({ opportunity }: { opportunity: OptimizeOpportunityS
           Opportunity summary
         </span>
         <span className="rounded-sm border border-zinc-400 bg-white/70 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-700">
-          {opportunity.optionalOpportunity}
+          {opportunityBadge}
         </span>
       </div>
       <p>{opportunityLabel}.</p>
@@ -430,7 +436,9 @@ export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
     );
   }, []);
 
-  if (!enabled) return null;
+  if (!enabled || result?.state === "disabled" || failure?.kind === "disabled") {
+    return null;
+  }
 
   const cardClass =
     "rounded-md border border-zinc-400/70 bg-[#F5F0E6] p-3 font-mono text-[11px] text-zinc-800";
@@ -575,9 +583,23 @@ export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
       )}
 
       {phase === "running" && (
-        <p className="mt-2.5 leading-relaxed text-zinc-700" aria-busy="true">
-          Measuring a separate cold install without optional dependencies…
-        </p>
+        <div
+          aria-busy="true"
+          className="mt-2.5 flex items-start gap-2 rounded border border-amber-600/50 bg-amber-50/70 p-2.5 text-zinc-800"
+        >
+          <span
+            aria-hidden="true"
+            className="mt-1 inline-block h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber-600"
+          />
+          <div className="leading-relaxed">
+            <p className="font-semibold text-[#18181B]">
+              Measuring clean-room install without optional dependencies…
+            </p>
+            <p className="text-[10px] text-zinc-600">
+              Booting a fresh Luxor microVM and checking imports (~2–8s).
+            </p>
+          </div>
+        </div>
       )}
 
       {phase === "failure" && failure && (
@@ -585,7 +607,6 @@ export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`rounded-sm border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
-                failure.kind === "disabled" ||
                 failure.kind === "expired" ||
                 failure.kind === "partial" ||
                 failure.kind === "unsupported"
@@ -602,8 +623,7 @@ export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
           >
             {failure.message}
           </p>
-          {failure.kind !== "disabled" &&
-            failure.kind !== "expired" &&
+          {failure.kind !== "expired" &&
             failure.kind !== "partial" &&
             failure.kind !== "unsupported" && (
               <button
@@ -899,24 +919,6 @@ export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
             </details>
           </div>
         )}
-
-      <div className="mt-3 rounded border border-zinc-300 bg-white/50 p-2.5 text-[10px] leading-relaxed text-zinc-700">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-700">
-            Experimental dedupe
-          </h4>
-          <span className="rounded-sm border border-zinc-400 bg-white/70 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-700">
-            Disabled · Unavailable in V7
-          </span>
-        </div>
-        <p className="mt-1">
-          No live isolated validation of install + <code>npm dedupe</code> +
-          dependency consistency + the same import check was run within the V7
-          sandbox budget, and the current optimizer time ceiling may not fit it.
-          Deduplication stays disabled and never mixes evidence with optional
-          omission; no ZIP is offered for dedupe.
-        </p>
-      </div>
 
       <p role="status" aria-live="polite" className="sr-only">
         {copied ? "Install command copied." : ""}

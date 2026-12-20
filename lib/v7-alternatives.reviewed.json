@@ -4,9 +4,8 @@
   "kind": "boottax-v7-reviewed-alternatives-overlay",
   "reviewedOn": "2026-12-19",
   "attribution": {
-    "project": "BootTax V7 reviewed alternatives overlay",
-    "license": "Project review",
-    "sourceUrl": "https://github.com/boottax/boottax/blob/main/research/v7/alternative-review-ledger.json"
+    "project": "BootTax reviewed alternatives",
+    "license": "Project review"
   },
   "counts": {
     "packageAlternatives": 70,

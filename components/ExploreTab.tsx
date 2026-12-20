@@ -534,8 +534,7 @@ export function ExploreTab({ data }: { data: ExploreData }) {
               ))}
             </ul>
             <p className="mt-3 text-xs text-zinc-400">
-              Latest-route links read cached npm measurements and never boot a
-              VM.
+              Comparison links open cached side-by-side receipts.
             </p>
           </div>
         </div>

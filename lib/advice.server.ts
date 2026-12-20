@@ -110,11 +110,11 @@ function responseAttribution(
     nativeSuggestions.some(
       (suggestion) =>
         suggestion.attribution.project ===
-        "BootTax V7 reviewed alternatives overlay"
+        "BootTax reviewed alternatives"
     );
   if (usesV7Overlay) {
     return {
-      project: "BootTax V7 reviewed alternatives overlay",
+      project: "BootTax reviewed alternatives",
       license: "Project review",
     };
   }

@@ -21,7 +21,7 @@ export function AskAgent() {
       <p className="text-xs text-zinc-400">{direct ? "Message" : "Search for"} <code className="text-zinc-200">{handle}</code> and try this prompt.</p>
       <div className="mt-2 flex items-center gap-3 rounded border border-zinc-800 bg-zinc-900/60 px-3">
         <code className="min-w-0 flex-1 select-all py-2 text-xs [overflow-wrap:anywhere]">{prompt}</code>
-        <button type="button" aria-label="Copy agent prompt" className="min-h-11 cursor-pointer text-xs font-bold text-amber-300" onClick={async () => {
+        <button type="button" aria-label="Copy agent prompt" className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-xs font-bold text-amber-300" onClick={async () => {
           try { await navigator.clipboard.writeText(prompt); setStatus("Copied"); }
           catch { setStatus("Select the prompt to copy it manually."); }
         }}>Copy</button>

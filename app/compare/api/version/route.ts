@@ -17,12 +17,15 @@ export async function GET(request: NextRequest) {
   try {
     const receipt = await getCachedReceipt(ecosystem, pkg, version);
     if (!receipt || receipt.resolvedVersion !== version || receipt.ecosystem !== ecosystem || receipt.pkg !== pkg) {
-      return Response.json({ error: "No matching receipt in the 24-hour cache. Profile that release in another tab and retry." }, { status: 404 });
+      return Response.json(
+        { found: false, message: "No matching receipt in the 24-hour cache. Profile that release in another tab and retry." },
+        { headers: { "Cache-Control": "no-store" } }
+      );
     }
     if (receipt.status !== "MEASURED" || !toCompactEvidence(receipt).ok) {
       return Response.json({ error: "This release has no complete measurement to compare." }, { status: 409 });
     }
-    return Response.json({ receipt }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ found: true, receipt }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return Response.json({ error: "Receipt storage is temporarily unavailable." }, { status: 503 });
   }

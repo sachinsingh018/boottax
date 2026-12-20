@@ -534,6 +534,13 @@ def format_receipt(data: dict, *, npx_requested: bool = False) -> str:
         f" | **Deps:** {deps_label} | **Cold Install:** {_human_ms(receipt.get('installMs'))}",
         f"- **Lifecycle Install Hooks:** {hooks_label}",
     ]
+    tool_review = data.get("toolReview")
+    command: str | None = None
+    if isinstance(tool_review, dict):
+        raw_cmd = tool_review.get("installCommand")
+        if isinstance(raw_cmd, str) and raw_cmd.strip():
+            command = raw_cmd
+
     exact_spec = _pkg_version(ecosystem, pkg, version)
     npm_pin = (
         ecosystem == "npm"
@@ -542,10 +549,10 @@ def format_receipt(data: dict, *, npx_requested: bool = False) -> str:
     )
     python_pin = ecosystem == "pypi" and PYPI_PINNED_RE.fullmatch(exact_spec)
     tiers = {"FEATHERWEIGHT", "MODERATE", "HEAVYWEIGHT", "CHONKY", "EXTREME"}
-    if status == "MEASURED" and pkg != "unknown" and (npm_pin or python_pin) and verdict in tiers:
+    if command is None and status == "MEASURED" and pkg != "unknown" and (npm_pin or python_pin) and verdict in tiers:
         command = f"npm install -- {exact_spec}" if npm_pin else f"python -m pip install {exact_spec}"
-        if npx_requested and npm_pin:
-            command = f"npx {exact_spec}"
+
+    if command is not None:
         lines.append(f"- **Review before running** · {verdict} footprint · hooks {hooks_label}")
         lines.append(f"- **Pinned command** `{command}`")
         lines.append("Footprint only. Review the hook declarations and dependencies before use. Transitive versions may change.")
@@ -1246,7 +1253,7 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
                     reply = (
                         _error_reply(status, data)
                         if data is None or not data.get("ok")
-                        else format_receipt(data, npx_requested=bool(re.search(r"\bnpx\s+", user_text, re.I)))
+                        else format_receipt(data)
                     )
                 except Exception as exc:  # noqa: BLE001 - chat must always get a reply
                     ctx.logger.warning(
