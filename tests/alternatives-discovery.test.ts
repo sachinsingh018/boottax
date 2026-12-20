@@ -134,6 +134,7 @@ describe("directional multi-candidate discovery", () => {
       "@tinyhttp/app",
       "hono",
       "elysia",
+      "polka",
     ]);
     expect(getDiscoveredAlternatives("npm", "express", 3).map((a) => a.pkg)).toEqual([
       "h3",
@@ -143,6 +144,7 @@ describe("directional multi-candidate discovery", () => {
     expect(getDiscoveredAlternatives("npm", "moment").map((a) => a.pkg)).toEqual([
       "date-fns",
       "luxon",
+      "dayjs",
     ]);
     expect(getAllDiscoveredAlternatives("npm", "moment").some((a) => a.pkg === "day.js")).toBe(false);
   });
@@ -150,6 +152,7 @@ describe("directional multi-candidate discovery", () => {
   it("records upstream yup -> zod/mini as feature-of-package, not an alternative", () => {
     expect(getDiscoveredAlternatives("npm", "yup").map((item) => item.pkg)).toEqual([
       "valibot",
+      "superstruct",
     ]);
     const suggestions = getDiscoveredNativeSuggestions("npm", "yup");
     expect(
@@ -215,6 +218,7 @@ describe("directional multi-candidate discovery", () => {
     expect(getDiscoveredAlternatives("npm", "lodash").map((a) => a.pkg)).toEqual([
       "es-toolkit",
       "remeda",
+      "radash",
     ]);
     expect(
       getDiscoveredNativeSuggestions("npm", "lodash").map((item) => item.kind)
@@ -266,10 +270,11 @@ describe("multi-alternative advice responses", () => {
     expect(out.body.base?.id).toBe("moment12345");
     expect(out.body.candidate?.pkg).toBe("date-fns");
     expect(out.body.delta?.savedBytes).toBe(3 * MB);
-    expect(out.body.alternatives).toHaveLength(2);
+    expect(out.body.alternatives).toHaveLength(3);
     expect(out.body.alternatives?.map((a) => [a.pkg, a.status])).toEqual([
       ["date-fns", "measured"],
       ["luxon", "missing"],
+      ["dayjs", "missing"],
     ]);
     const missing = out.body.alternatives?.[1];
     expect(missing?.candidate).toBeUndefined();
@@ -291,6 +296,7 @@ describe("multi-alternative advice responses", () => {
     expect(cacheCalls).toEqual([
       { ecosystem: "npm", pkg: "date-fns" },
       { ecosystem: "npm", pkg: "luxon" },
+      { ecosystem: "npm", pkg: "dayjs" },
     ]);
   });
 

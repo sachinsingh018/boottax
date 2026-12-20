@@ -32,6 +32,7 @@ interface ProfileClientProps {
   storageState?: "ok" | "unavailable";
   enablePypi?: boolean;
   enableOptimizer?: boolean;
+  enableRuntime?: boolean;
   hero?: ReactNode;
   onVmActivityChange?: (active: boolean) => void;
   belowControls?: ReactNode;
@@ -78,6 +79,7 @@ export function ProfileClient({
   storageState = "ok",
   enablePypi = false,
   enableOptimizer = false,
+  enableRuntime = false,
   hero,
   onVmActivityChange,
   belowControls,
@@ -425,6 +427,11 @@ export function ProfileClient({
     (receipt.ecosystem === "npm" || enablePypi) &&
     provenance !== "previous" &&
     provenance !== "partial";
+  const showLighter =
+    receipt !== null &&
+    receipt.status === "MEASURED" &&
+    provenance !== "previous" &&
+    provenance !== "partial";
   // Cached, shared, saved and permalink receipts can reach the optimizer when
   // their baseline passes server-side freshness/measurement checks. The server
   // remains authoritative; the panel distinguishes expired/partial/unsupported.
@@ -433,6 +440,7 @@ export function ProfileClient({
     receipt !== null &&
     receipt.ecosystem === "npm" &&
     provenance !== "previous";
+  const showLighterSection = showLighter || showOptimize;
   const ledLabel =
     ledTone === "vm"
       ? "VM run"
@@ -709,11 +717,15 @@ export function ProfileClient({
                     provenance={provenance}
                     retrievalMs={retrievalMs}
                     animate={animate}
+                    enablePypi={enablePypi}
+                    enableRuntime={enableRuntime}
+                    reopenAdvice={reopenAdviceId === receipt.id}
                     afterSummary={
-                      showAdvice || showOptimize ? (
+                      showLighterSection ? (
                         <LighterSection
                           receipt={receipt}
                           enableOptimizer={enableOptimizer}
+                          enablePypi={enablePypi}
                           advice={
                             showAdvice ? (
                               <AdvicePanel

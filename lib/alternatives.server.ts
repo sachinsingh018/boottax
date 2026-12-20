@@ -4,6 +4,7 @@
 // the server bundle and API responses only expose bounded, sanitized slices.
 import { REVIEWED_CATALOG } from "./reviewed-catalog";
 import datasetJson from "./alternatives.dataset.json";
+import v7OverlayJson from "./v7-alternatives.reviewed.json";
 import type {
   AdviceAttribution,
   AdviceNativeKind,
@@ -78,7 +79,7 @@ export interface DiscoveredAlternative {
   ecosystem: "npm" | "pypi";
   pkg: string;
   caveat: string;
-  source: "manual-reviewed" | "module-replacements";
+  source: "manual-reviewed" | "module-replacements" | "v7-reviewed";
   manifest?: string;
   replacementId?: string;
   docsUrl?: unknown;
@@ -94,8 +95,29 @@ export interface DiscoveredNativeSuggestion {
   attribution: AdviceAttribution;
 }
 
+interface V7OverlayShape {
+  attribution?: { project?: unknown; license?: unknown; sourceUrl?: unknown };
+  packageAlternatives?: Array<{
+    source?: { ecosystem?: unknown; normalizedPkg?: unknown };
+    target?: { ecosystem?: unknown; pkg?: unknown; normalizedPkg?: unknown };
+    category?: unknown;
+    migrationCaveat?: unknown;
+    sourceUrls?: unknown;
+  }>;
+  nativeSubstitutions?: Array<{
+    ecosystem?: unknown;
+    source?: { normalizedPkg?: unknown };
+    name?: unknown;
+    caveat?: unknown;
+    minRuntime?: unknown;
+    setup?: unknown;
+    sourceUrls?: unknown;
+  }>;
+}
+
 const dataset = datasetJson as unknown as DatasetShape;
 const datasetPackages = dataset.packages ?? {};
+const v7Overlay = v7OverlayJson as unknown as V7OverlayShape;
 
 const MANUAL_ATTRIBUTION: AdviceAttribution = {
   project: "BootTax reviewed mapping",
@@ -179,6 +201,105 @@ export function getAlternativesDatasetAttribution(): AdviceAttribution {
 
 export function getAlternativesDatasetCounts(): Record<string, unknown> {
   return { ...(dataset.counts ?? {}) };
+}
+
+function sanitizeUrlList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (url): url is string => typeof url === "string" && /^https?:\/\//i.test(url)
+  );
+}
+
+export function getV7OverlayAttribution(): AdviceAttribution {
+  const attr = v7Overlay.attribution ?? {};
+  const attribution: AdviceAttribution = {
+    project:
+      typeof attr.project === "string"
+        ? attr.project
+        : "BootTax V7 reviewed alternatives overlay",
+    license: typeof attr.license === "string" ? attr.license : "Project review",
+  };
+  if (typeof attr.sourceUrl === "string") {
+    attribution.sourceUrl = attr.sourceUrl;
+  }
+  return attribution;
+}
+
+function v7SourceUrls(raw: unknown): Record<string, string> | undefined {
+  const urls = sanitizeUrlList(raw);
+  if (urls.length === 0) return undefined;
+  return Object.fromEntries(urls.map((url, index) => [`Doc ${index + 1}`, url]));
+}
+
+function appendV7PackageAlternatives(
+  ecosystem: "npm" | "pypi",
+  normalizedSource: string,
+  out: DiscoveredAlternative[],
+  seen: Set<string>
+): void {
+  const attribution = getV7OverlayAttribution();
+  for (const row of v7Overlay.packageAlternatives ?? []) {
+    if (row.source?.ecosystem !== ecosystem || row.source?.normalizedPkg !== normalizedSource) continue;
+    const targetEco = row.target?.ecosystem;
+    if (targetEco !== "npm" && targetEco !== "pypi") continue;
+    const rawTarget = row.target?.pkg;
+    if (typeof rawTarget !== "string") continue;
+    const partner = validatePackageSpec(rawTarget, targetEco);
+    if (
+      !partner.ok ||
+      partner.version !== "latest" ||
+      partner.pkg !== normalizePackageName(targetEco, rawTarget) ||
+      partner.pkg === normalizedSource ||
+      seen.has(partner.pkg)
+    ) {
+      continue;
+    }
+    seen.add(partner.pkg);
+    const urls = v7SourceUrls(row.sourceUrls);
+    out.push({
+      ecosystem: targetEco,
+      pkg: partner.pkg,
+      caveat:
+        typeof row.migrationCaveat === "string" && row.migrationCaveat.trim().length > 0
+          ? row.migrationCaveat.trim().slice(0, 900)
+          : "Reviewed alternative with migration caveats. Not drop-in.",
+      source: "v7-reviewed",
+      docsUrl: Array.isArray(row.sourceUrls) && typeof row.sourceUrls[0] === "string" ? row.sourceUrls[0] : undefined,
+      attribution: {
+        ...attribution,
+        ...(urls ? { sourceUrls: urls } : {}),
+      },
+    });
+  }
+}
+
+function getV7NativeSuggestions(
+  ecosystem: "npm" | "pypi",
+  normalizedSource: string
+): DiscoveredNativeSuggestion[] {
+  const attribution = getV7OverlayAttribution();
+  const out: DiscoveredNativeSuggestion[] = [];
+  for (const row of v7Overlay.nativeSubstitutions ?? []) {
+    if (row.ecosystem !== ecosystem || row.source?.normalizedPkg !== normalizedSource) continue;
+    if (typeof row.name !== "string" || row.name.trim().length === 0) continue;
+    const urls = v7SourceUrls(row.sourceUrls);
+    const runtime = typeof row.minRuntime === "string" ? row.minRuntime : "";
+    const setup = typeof row.setup === "string" ? row.setup : "";
+    out.push({
+      name: row.name.trim().slice(0, 200),
+      kind: "native",
+      description: [runtime, setup].filter(Boolean).join(" · ").slice(0, 300) || undefined,
+      caveat:
+        typeof row.caveat === "string" && row.caveat.trim().length > 0
+          ? row.caveat.trim().slice(0, 600)
+          : "Standard-library/native option. No package is installed and no disk savings are calculated.",
+      attribution: {
+        ...attribution,
+        ...(urls ? { sourceUrls: urls } : {}),
+      },
+    });
+  }
+  return out;
 }
 
 function datasetEntryFor(pkg: string): DatasetPackageEntry | null {
@@ -265,10 +386,16 @@ export function getAllDiscoveredAlternatives(
     });
   }
 
-  if (ecosystem !== "npm") return out;
+  if (ecosystem !== "npm") {
+    appendV7PackageAlternatives(ecosystem as "npm" | "pypi", normalizedSource, out, seen);
+    return out;
+  }
 
   const entry = datasetEntryFor(pkg);
-  if (!entry) return out;
+  if (!entry) {
+    appendV7PackageAlternatives("npm", normalizedSource, out, seen);
+    return out;
+  }
   const global = getAlternativesDatasetAttribution();
 
   for (const item of entry.alternatives ?? []) {
@@ -302,6 +429,7 @@ export function getAllDiscoveredAlternatives(
       attribution: entryAttribution(item, global),
     });
   }
+  appendV7PackageAlternatives("npm", normalizedSource, out, seen);
   return out;
 }
 
@@ -331,52 +459,64 @@ export function getDiscoveredNativeSuggestions(
   pkg: string,
   limit = 3
 ): DiscoveredNativeSuggestion[] {
-  if (ecosystem !== "npm") return [];
-  const entry = datasetEntryFor(pkg);
-  if (!entry) return [];
+  if (ecosystem !== "npm" && ecosystem !== "pypi") return [];
+  const normalizedSource = normalizePackageName(ecosystem as "npm" | "pypi", pkg);
   const cap = Number.isSafeInteger(limit) && limit > 0 ? limit : 3;
-  const global = getAlternativesDatasetAttribution();
   const out: DiscoveredNativeSuggestion[] = [];
   const seen = new Set<string>();
 
-  const groups: Array<{ list: DatasetSuggestionEntry[] | undefined; fallbackKind: AdviceNativeKind }> = [
-    { list: entry.nativeApis, fallbackKind: "native" },
-    { list: entry.removals, fallbackKind: "removal" },
-    { list: entry.otherSuggestions, fallbackKind: "documented-non-package" },
-  ];
+  if (ecosystem === "npm") {
+    const entry = datasetEntryFor(pkg);
+    if (entry) {
+      const global = getAlternativesDatasetAttribution();
+      const groups: Array<{ list: DatasetSuggestionEntry[] | undefined; fallbackKind: AdviceNativeKind }> = [
+        { list: entry.nativeApis, fallbackKind: "native" },
+        { list: entry.removals, fallbackKind: "removal" },
+        { list: entry.otherSuggestions, fallbackKind: "documented-non-package" },
+      ];
 
-  for (const group of groups) {
-    for (const item of group.list ?? []) {
-      if (typeof item.name !== "string") continue;
-      const name = item.name.trim();
-      if (!name || name.length > 200) continue;
-      const kind =
-        typeof item.kind === "string"
-          ? NATIVE_KINDS[item.kind] ?? group.fallbackKind
-          : group.fallbackKind;
-      const key = `${kind}:${name}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const suggestion: DiscoveredNativeSuggestion = {
-        name,
-        kind,
-        caveat:
-          typeof item.caveat === "string" && item.caveat.trim().length > 0
-            ? item.caveat.trim().slice(0, 300)
-            : "Not an npm package candidate; no disk savings are calculated.",
-        attribution: entryAttribution(item, global),
-      };
-      if (
-        typeof item.description === "string" &&
-        item.description.trim().length > 0
-      ) {
-        suggestion.description = item.description.trim().slice(0, 300);
+      for (const group of groups) {
+        for (const item of group.list ?? []) {
+          if (typeof item.name !== "string") continue;
+          const name = item.name.trim();
+          if (!name || name.length > 200) continue;
+          const kind =
+            typeof item.kind === "string"
+              ? NATIVE_KINDS[item.kind] ?? group.fallbackKind
+              : group.fallbackKind;
+          const key = `${kind}:${name}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const suggestion: DiscoveredNativeSuggestion = {
+            name,
+            kind,
+            caveat:
+              typeof item.caveat === "string" && item.caveat.trim().length > 0
+                ? item.caveat.trim().slice(0, 300)
+                : "Not an npm package candidate; no disk savings are calculated.",
+            attribution: entryAttribution(item, global),
+          };
+          if (
+            typeof item.description === "string" &&
+            item.description.trim().length > 0
+          ) {
+            suggestion.description = item.description.trim().slice(0, 300);
+          }
+          const docsUrl = normalizeDocsUrl(item.docsUrl ?? item.source?.docsUrl);
+          if (docsUrl !== undefined) suggestion.docsUrl = docsUrl;
+          out.push(suggestion);
+          if (out.length >= cap) return out;
+        }
       }
-      const docsUrl = normalizeDocsUrl(item.docsUrl ?? item.source?.docsUrl);
-      if (docsUrl !== undefined) suggestion.docsUrl = docsUrl;
-      out.push(suggestion);
-      if (out.length >= cap) return out;
     }
+  }
+
+  for (const suggestion of getV7NativeSuggestions(ecosystem as "npm" | "pypi", normalizedSource)) {
+    const key = `${suggestion.kind}:${suggestion.name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(suggestion);
+    if (out.length >= cap) return out;
   }
   return out;
 }

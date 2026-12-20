@@ -4,9 +4,11 @@ import { InstallNetwork } from "@/components/InstallNetwork";
 import { VersionCompare } from "@/components/VersionCompare";
 import { PackageActions } from "@/components/PackageActions";
 import { LighterSection } from "@/components/LighterSection";
+import { RuntimeTaxPanel } from "@/components/RuntimeTaxPanel";
+import { getRuntimeProfile } from "@/lib/runtime-allowlist";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useId, useEffect, useRef, useState } from "react";
 import {
   encodePkgForBadgePath,
   formatBytes,
@@ -17,6 +19,7 @@ import {
 } from "@/lib/format";
 import { getCuratedAlternative } from "@/lib/alternatives";
 import {
+  buildReceiptDiskBreakdown,
   buildReceiptReport,
   buildReceiptReportFilename,
 } from "@/lib/receipt-report";
@@ -42,9 +45,14 @@ interface ThermalReceiptProps {
   /** Trigger the one-time paper reveal and ink stamp for an actual new result. */
   animate?: boolean;
   /** Slot immediately below the summary for advice/optimization actions (Packet D/E). */
+  reopenAdvice?: boolean;
   afterSummary?: React.ReactNode;
   /** Render the same-package optimizer section on standalone/permalink receipts. */
   enableOptimizer?: boolean;
+  /** Whether PyPI candidate profiling is enabled for capability measurement. */
+  enablePypi?: boolean;
+  /** Server feature flag for experimental Runtime Tax / MCP Context Tax. */
+  enableRuntime?: boolean;
 }
 
 type CopyKind = "permalink" | "badge";
@@ -119,9 +127,37 @@ export function ThermalReceipt({
   provenance = "saved",
   retrievalMs = null,
   animate = false,
+  reopenAdvice,
   afterSummary,
   enableOptimizer = false,
+  enablePypi = false,
+  enableRuntime = false,
 }: ThermalReceiptProps) {
+  const group = useId();
+  const paper = useRef<HTMLElement>(null);
+  const [runtime, setRuntime] = useState<{ id: string; label: string } | null>(null);
+  useEffect(() => {
+    let restore: (() => void)[] = [];
+    function expand() {
+      if (restore.length) return;
+      paper.current?.querySelectorAll("details").forEach(row => {
+        const { open, name } = row;
+        row.removeAttribute("name");
+        row.open = true;
+        restore.push(() => {
+          row.open = open;
+          if (name) row.name = name;
+        });
+      });
+    }
+    function reset() { restore.splice(0).forEach(fn => fn()); }
+    window.addEventListener("beforeprint", expand);
+    window.addEventListener("afterprint", reset);
+    return () => {
+      window.removeEventListener("beforeprint", expand);
+      window.removeEventListener("afterprint", reset);
+    };
+  }, []);
   const [copied, setCopied] = useState<CopyKind | null>(null);
   const [copyFailed, setCopyFailed] = useState(false);
   const [exportStatus, setExportStatus] = useState<"idle" | "done" | "failed">(
@@ -205,6 +241,7 @@ export function ThermalReceipt({
       : null;
 
   const isPartial = receipt.status !== "MEASURED" || provenance === "partial";
+  const diskBreakdown = buildReceiptDiskBreakdown(receipt);
   const hookCount = receipt.installHooks.length;
   const hooksAtCap = hookCount >= 25;
   const metadataOnlyScript = receipt.hasInstallScripts && hookCount === 0;
@@ -283,7 +320,7 @@ export function ThermalReceipt({
         : "No install hooks recorded for this measured tree.";
 
   return (
-    <article
+    <article ref={paper}
       aria-label={`BootTax receipt for ${receipt.pkg}${versionJoin}${receipt.resolvedVersion}`}
       className={`paper-texture mx-auto w-full bg-[#FAF8F2] font-mono text-[#18181B] shadow-[0_18px_40px_-18px_rgba(0,0,0,0.65)] ${
         compact ? "max-w-sm text-[11px]" : "max-w-[480px] text-xs sm:text-sm"
@@ -371,6 +408,71 @@ export function ThermalReceipt({
                     ? "The entire node_modules tree, including nested dependencies and files left by scripts. Excludes the npm cache and files written elsewhere."
                     : "Files in the virtual environment’s site-packages, including dependencies and any tooling there. Excludes symlinks, the interpreter and download cache."}</p>
                 <Link href="/methodology" className="inline-flex min-h-11 items-center font-bold underline">Read the measurement guide ↗</Link>
+              </details>
+            )}
+            {!compact && (
+              <details className="mt-1 text-[11px] leading-relaxed text-zinc-700">
+                <summary className="cursor-pointer py-2 font-bold underline underline-offset-4">Disk breakdown</summary>
+                <div className="border-t border-dotted border-zinc-300 pt-2">
+                  <dl className="grid gap-1">
+                    <div>
+                      <dt className="inline font-bold text-zinc-800">Installed size (apparent bytes): </dt>
+                      <dd className="inline tabular-nums">
+                        {diskBreakdown.primaryApparentBytes !== null
+                          ? `${formatBytes(diskBreakdown.primaryApparentBytes)} (${diskBreakdown.primaryApparentBytes.toLocaleString("en-US")} bytes)`
+                          : "Unavailable"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="inline font-bold text-zinc-800">Allocated bytes: </dt>
+                      <dd className="inline tabular-nums">
+                        {diskBreakdown.allocatedBytes !== null
+                          ? `${formatBytes(diskBreakdown.allocatedBytes)} (${diskBreakdown.allocatedBytes.toLocaleString("en-US")} bytes · ${diskBreakdown.allocationMethod ?? "method unknown"} · ${diskBreakdown.allocationUnitBytes === 1 ? "1-byte units" : diskBreakdown.allocationUnitBytes === 512 ? "512-byte block units" : "units unknown"})`
+                          : "Unavailable on this receipt — no estimate fabricated"}
+                      </dd>
+                    </div>
+                    {diskBreakdown.npmCache && (
+                      <div>
+                        <dt className="inline font-bold text-zinc-800">Fresh npm cache (this VM only): </dt>
+                        <dd className="inline tabular-nums">
+                          apparent{" "}
+                          {diskBreakdown.npmCache.apparentBytes !== null
+                            ? formatBytes(diskBreakdown.npmCache.apparentBytes)
+                            : "unavailable"}
+                          {" · "}allocated{" "}
+                          {diskBreakdown.npmCache.allocatedBytes !== null
+                            ? formatBytes(diskBreakdown.npmCache.allocatedBytes)
+                            : "unavailable"}
+                          . Separate from installed size; not permanent local consumption.
+                        </dd>
+                      </div>
+                    )}
+                    {diskBreakdown.python && (
+                      <div>
+                        <dt className="inline font-bold text-zinc-800">Python install: </dt>
+                        <dd className="inline">
+                          {diskBreakdown.python.cacheDisabled
+                            ? "Cache-disabled run (no measured persistent cache saving)."
+                            : "Cache setting not recorded."}{" "}
+                          {diskBreakdown.python.hardlinksCountedOnce
+                            ? "Allocated bytes count hardlinked files once."
+                            : ""}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                  {diskBreakdown.notes.length > 0 && (
+                    <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[10px] text-zinc-600">
+                      {diskBreakdown.notes.map((note) => (
+                        <li key={note}>{note}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
+                    Apparent bytes sum file sizes; allocated bytes reflect filesystem block allocation. Measurements are single clean-room runs and exclude the VM image, tooling outside the measured tree and temporary peak disk usage. Timing varies between runs.
+                  </p>
+                  <Link href="/methodology#disk" className="inline-flex min-h-11 items-center font-bold underline">Disk accounting guide ↗</Link>
+                </div>
               </details>
             )}
           </div>
@@ -538,24 +640,42 @@ export function ThermalReceipt({
           </p>
         )}
 
+        <div className="receipt-folds mt-3" key={receipt.id}>
+          <details name={group} open={reopenAdvice || undefined}>
+            <summary>Make it lighter</summary>
+            <div className="fold-body">
         {afterSummary ? (
-          <div className="mt-4">{afterSummary}</div>
-        ) : enableOptimizer && receipt.ecosystem === "npm" ? (
-          <div className="mt-4">
+          <>{afterSummary}</>
+        ) : provenance !== "previous" &&
+          (!isPartial ||
+            (enableOptimizer && receipt.ecosystem === "npm")) ? (
+          <>
             <LighterSection
               receipt={receipt}
               enableOptimizer={enableOptimizer}
+              enablePypi={enablePypi}
             />
-          </div>
+          </>
         ) : null}
-        {!isPartial && provenance !== "previous" && (
-          <div className="mt-2">
-            <PackageActions item={receipt} />
-          </div>
-        )}
-
-        <div className="my-4 border-t border-dashed border-zinc-400" />
-
+            </div>
+          </details>
+        {enableRuntime &&
+          !compact &&
+          !isPartial &&
+          provenance !== "previous" &&
+          receipt.ecosystem === "npm" &&
+          getRuntimeProfile(receipt.pkg) !== null && (
+            <details name={group}>
+              <summary>Runtime &amp; context
+                {runtime?.id === receipt.id && <small>{runtime.label}</small>}
+              </summary>
+              <div className="fold-body">
+                <RuntimeTaxPanel receipt={receipt} enabled={enableRuntime} onSummary={setRuntime} />
+              </div>
+            </details>
+          )}
+          <details name={group}>
+            <summary>Dependencies {heaviestDeps.length > 0 && <small>Top {heaviestDeps.length}</small>}</summary>
         {/* 4. Top-5 heaviest dependencies */}
         <section>
           <h3 className="text-[11px] font-bold uppercase tracking-widest">
@@ -597,7 +717,10 @@ export function ThermalReceipt({
             </ul>
           )}
         </section>
-
+          </details>
+          {(!isPartial && !compact || hookCount > 0) && (
+            <details name={group}>
+              <summary>Security &amp; hooks <small>{receipt.hookNetwork?.hooks.some(h => h.endpoints.length) ? "TCP observed" : hookCount ? hookCount + " detected" : "Network audit"}</small></summary>
         {/* 5. Install hooks audit */}
         {hookCount > 0 && (
           <section className="mt-5">
@@ -633,8 +756,11 @@ export function ThermalReceipt({
         )}
 
         {!isPartial && !compact && <InstallNetwork receipt={receipt} />}
-        {!isPartial && !compact && <VersionCompare key={receipt.id} receipt={receipt} />}
-
+            </details>
+          )}
+          {!isPartial && provenance !== "previous" && <PackageActions item={receipt} group={group} />}
+          {!isPartial && !compact && <VersionCompare key={receipt.id} receipt={receipt} group={group} />}
+        </div>
         <div className="my-4 border-t border-dashed border-zinc-400" />
 
         {/* 7. Receipt ID, date and permalink lower in the paper */}

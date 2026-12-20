@@ -99,11 +99,26 @@ function responseAttribution(
   nativeSuggestions: readonly AdviceNativeSuggestion[]
 ): AdviceAttribution {
   const usesDataset =
-    nativeSuggestions.length > 0 ||
-    candidates.some((candidate) => candidate.source === "module-replacements");
-  return usesDataset
-    ? getAlternativesDatasetAttribution()
-    : { ...MANUAL_ATTRIBUTION };
+    candidates.some((candidate) => candidate.source === "module-replacements") ||
+    nativeSuggestions.some(
+      (suggestion) =>
+        suggestion.attribution.project === "e18e/module-replacements"
+    );
+  if (usesDataset) return getAlternativesDatasetAttribution();
+  const usesV7Overlay =
+    candidates.some((candidate) => candidate.source === "v7-reviewed") ||
+    nativeSuggestions.some(
+      (suggestion) =>
+        suggestion.attribution.project ===
+        "BootTax V7 reviewed alternatives overlay"
+    );
+  if (usesV7Overlay) {
+    return {
+      project: "BootTax V7 reviewed alternatives overlay",
+      license: "Project review",
+    };
+  }
+  return { ...MANUAL_ATTRIBUTION };
 }
 
 async function buildAdviceResponse(params: {

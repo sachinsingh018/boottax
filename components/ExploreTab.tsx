@@ -206,12 +206,12 @@ export function ExploreTab({ data }: { data: ExploreData }) {
         <div className="rounded-lg border border-dashed border-zinc-700 bg-zinc-900/40 p-5 text-sm text-zinc-300">
           No measured receipts are in this recent window yet. Print the first
           receipt from the{" "}
-          <Link
+          <a
             href="#profiler"
             className="text-amber-300 underline decoration-amber-400/60 underline-offset-2 hover:text-amber-200"
           >
             Profiler
-          </Link>
+          </a>
           .
         </div>
       ) : (

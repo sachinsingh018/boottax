@@ -42,6 +42,7 @@ export default async function HomePage() {
       storageState={storageState}
       enablePypi={process.env.ENABLE_PYPI_V2 === "true"}
       enableOptimizer={process.env.ENABLE_NPM_OPTIMIZER === "true"}
+      enableRuntime={process.env.ENABLE_RUNTIME_TAX === "true"}
       exploreData={exploreData}
     />
   );

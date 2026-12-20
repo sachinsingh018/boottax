@@ -11,7 +11,16 @@
 // environment for the cold-import check, and emits no guest output into errors
 // that reach the API: `parseProbeOutput` only ever reports a fixed reason code.
 import { HOOK_SETUP, HOOK_COLLECT, parseHookNetwork } from "./hook-observer";
-import type { HookNetwork, HeavyDep, InstallHook, InstallHookName } from "./types";
+import type {
+  DiskAccounting,
+  DuplicateVersionGroup,
+  HookNetwork,
+  HeavyDep,
+  InstallHook,
+  InstallHookName,
+  NativeRisk,
+  OpportunityMetadata,
+} from "./types";
 
 export interface RawProbeMetrics {
   resolvedVersion: string;
@@ -24,6 +33,8 @@ export interface RawProbeMetrics {
   installHooks: InstallHook[];
   egressHosts: string[];
   hookNetwork?: HookNetwork;
+  opportunityMetadata?: OpportunityMetadata;
+  diskAccounting?: DiskAccounting;
 }
 
 export class ProbeNotFoundError extends Error {
@@ -129,6 +140,12 @@ export function buildNpmProbeScript(
     "fi",
     "",
     'DISK_BYTES="$(du -sb node_modules | awk \'{print $1}\')"',
+    'DISK_ALLOCATED=""',
+    'if DISK_ALLOCATED="$(du -s -B1 node_modules 2>/dev/null | awk \'{print $1}\')"; then :; else DISK_ALLOCATED=""; fi',
+    'CACHE_APPARENT=""',
+    'if CACHE_APPARENT="$(du -sb "$CACHE_DIR" 2>/dev/null | awk \'{print $1}\')"; then :; else CACHE_APPARENT=""; fi',
+    'CACHE_ALLOCATED=""',
+    'if CACHE_ALLOCATED="$(du -s -B1 "$CACHE_DIR" 2>/dev/null | awk \'{print $1}\')"; then :; else CACHE_ALLOCATED=""; fi',
     'FILE_COUNT="$(find node_modules -type f | wc -l | tr -d " ")"',
     "",
     "# Fix 2: Expand scoped packages (node_modules/@*/*) + unscoped packages (excluding @* and .*)",
@@ -174,7 +191,7 @@ export function buildNpmProbeScript(
     '\' </dev/null 2>/dev/null | tail -n 1 || echo "null")"',
     "",
     "# Emit structured JSON via Node (no jq dependency, safe JSON serialization)",
-    'PKG_NAME="$PKG_NAME" DISK_BYTES="$DISK_BYTES" FILE_COUNT="$FILE_COUNT" INSTALL_MS="$INSTALL_MS" IMPORT_MS="$IMPORT_MS" TOP5_FILE="$TOP5_FILE" STRACE_LOG="$STRACE_LOG" DNS_LOG="$DNS_LOG" node - <<\'NODE_EOF\'',
+    'PKG_NAME="$PKG_NAME" DISK_BYTES="$DISK_BYTES" DISK_ALLOCATED="$DISK_ALLOCATED" CACHE_APPARENT="$CACHE_APPARENT" CACHE_ALLOCATED="$CACHE_ALLOCATED" FILE_COUNT="$FILE_COUNT" INSTALL_MS="$INSTALL_MS" IMPORT_MS="$IMPORT_MS" TOP5_FILE="$TOP5_FILE" STRACE_LOG="$STRACE_LOG" DNS_LOG="$DNS_LOG" node - <<\'NODE_EOF\'',
     'const fs = require("node:fs");',
     'const path = require("node:path");',
     "",
@@ -184,6 +201,15 @@ export function buildNpmProbeScript(
     'const installMs = Number(process.env.INSTALL_MS || "0");',
     'const rawImport = (process.env.IMPORT_MS || "").trim();',
     'const importMs = /^\\d+$/.test(rawImport) ? Number(rawImport) : null;',
+    "function safeCount(raw) {",
+    '  const text = String(raw || "").trim();',
+    '  if (!/^\\d+$/.test(text)) return null;',
+    "  const n = Number(text);",
+    "  return Number.isSafeInteger(n) && n >= 0 ? n : null;",
+    "}",
+    'const diskAllocatedBytes = safeCount(process.env.DISK_ALLOCATED);',
+    'const cacheApparentBytes = safeCount(process.env.CACHE_APPARENT);',
+    'const cacheAllocatedBytes = safeCount(process.env.CACHE_ALLOCATED);',
     "",
     'let resolvedVersion = "unknown";',
     "try {",
@@ -193,6 +219,18 @@ export function buildNpmProbeScript(
     "",
     "const hooks = [];",
     "let totalInstalledPackages = 0;",
+    "let scanIncomplete = false;",
+    "const installedVersions = new Map();",
+    "const nativeRisks = [];",
+    "let declaredOptional = null;",
+    "try {",
+    '  const rootPkgJson = JSON.parse(fs.readFileSync(path.join("node_modules", pkgName, "package.json"), "utf8"));',
+    '  const od = rootPkgJson.optionalDependencies;',
+    '  if (od && typeof od === "object" && !Array.isArray(od)) declaredOptional = Object.keys(od).slice(0, 50);',
+    "  else declaredOptional = [];",
+    "} catch {",
+    "  scanIncomplete = true;",
+    "}",
     'const HOOK_NAMES = ["preinstall", "install", "postinstall"];',
     "",
     "function walkNodeModules(nmDir) {",
@@ -200,6 +238,7 @@ export function buildNpmProbeScript(
     "  try {",
     "    entries = fs.readdirSync(nmDir, { withFileTypes: true });",
     "  } catch {",
+    "    scanIncomplete = true;",
     "    return;",
     "  }",
     "  for (const ent of entries) {",
@@ -229,6 +268,23 @@ export function buildNpmProbeScript(
     "    try {",
     '      const pj = JSON.parse(fs.readFileSync(pjPath, "utf8"));',
     '      const name = typeof pj.name === "string" ? pj.name : fallbackName;',
+    '      if (typeof pj.version === "string" && pj.version.trim()) {',
+    "        let seenVersions = installedVersions.get(name);",
+    "        if (!seenVersions) { seenVersions = new Set(); installedVersions.set(name, seenVersions); }",
+    "        seenVersions.add(pj.version.trim().slice(0, 80));",
+    "      }",
+    "      const riskReasons = [];",
+    '      if (Array.isArray(pj.os) && pj.os.length > 0) riskReasons.push(`declares os ${pj.os.join(",")}`);',
+    '      if (Array.isArray(pj.cpu) && pj.cpu.length > 0) riskReasons.push(`declares cpu ${pj.cpu.join(",")}`);',
+    '      if (pj.gypfile === true || fs.existsSync(path.join(pkgDir, "binding.gyp"))) riskReasons.push("declares native gyp build");',
+    "      try {",
+    "        const entries = fs.readdirSync(pkgDir, { withFileTypes: true });",
+    '        if (entries.some((e) => e.isFile() && e.name.endsWith(".node"))) riskReasons.push("ships .node binary");',
+    '        if (entries.some((e) => e.isDirectory() && e.name === "prebuilds")) riskReasons.push("ships prebuilt binaries");',
+    "      } catch {}",
+    "      if (riskReasons.length > 0 && nativeRisks.length < 10) {",
+    "        nativeRisks.push({ name, reason: riskReasons.join(\"; \") });",
+    "      }",
     "      if (pj.scripts && typeof pj.scripts === \"object\" && hooks.length < 25) {",
     "        for (const h of HOOK_NAMES) {",
     "          const cmd = pj.scripts[h];",
@@ -237,7 +293,7 @@ export function buildNpmProbeScript(
     "          }",
     "        }",
     "      }",
-    "    } catch {}",
+    "    } catch { scanIncomplete = true; }",
     "  }",
     '  const nestedNm = path.join(pkgDir, "node_modules");',
     "  if (fs.existsSync(nestedNm)) walkNodeModules(nestedNm);",
@@ -245,6 +301,22 @@ export function buildNpmProbeScript(
     "",
     'walkNodeModules("node_modules");',
     "const depCount = Math.max(0, totalInstalledPackages - 1);",
+    "const duplicateVersions = [];",
+    "for (const [name, versionSet] of installedVersions) {",
+    "  if (versionSet.size > 1) {",
+    "    duplicateVersions.push({ name, versions: Array.from(versionSet).sort() });",
+    "  }",
+    "}",
+    "duplicateVersions.sort((a, b) => a.name.localeCompare(b.name));",
+    "const observedOptional = declaredOptional === null ? null : declaredOptional.filter((name) => installedVersions.has(name));",
+    "const opportunityMetadata = {",
+    "  declaredOptionalDependencies: scanIncomplete ? null : declaredOptional,",
+    "  observedOptionalDependencies: scanIncomplete ? null : observedOptional,",
+    "  duplicateVersions: scanIncomplete ? null : duplicateVersions.slice(0, 10),",
+    "  // Positive native/platform risks are never discarded just because a later manifest broke.",
+    "  nativeRisks: scanIncomplete ? (nativeRisks.length > 0 ? nativeRisks.slice(0, 10) : null) : nativeRisks.slice(0, 10),",
+    "  scanComplete: !scanIncomplete,",
+    "};",
     "",
     "// Parse Fix 2 top-5 heaviest deps with full @scope/pkg names",
     "const topHeavyDeps = [];",
@@ -302,6 +374,23 @@ export function buildNpmProbeScript(
     "  topHeavyDeps,",
     "  installHooks: hooks,",
     "  egressHosts: Array.from(egressSet),",
+    "  opportunityMetadata,",
+    "  diskAccounting: {",
+    "    apparentBytes: diskBytes,",
+    "    allocatedBytes: diskAllocatedBytes,",
+    "    allocationUnitBytes: 1,",
+    "    allocationMethod: diskAllocatedBytes !== null ? 'gnu-du-B1' : null,",
+    "    npmCache: {",
+    "      apparentBytes: cacheApparentBytes,",
+    "      allocatedBytes: cacheAllocatedBytes,",
+    "      basis: 'ephemeral-fresh-install-cache',",
+    "    },",
+    "    python: null,",
+    "    notes: [",
+    "      'diskBytes remains the primary apparent-byte footprint; allocated bytes are reported separately.',",
+    "      'The fresh npm cache is measured separately for this run and is not persistent local consumption.',",
+    "    ],",
+    "  },",
     "};",
     'process.stdout.write("__BOOTTAX_JSON__:" + JSON.stringify(payload) + "\\n");',
     "NODE_EOF",
@@ -384,6 +473,10 @@ export function buildPypiProbeScript(
     'PKG_NAME="$PKG_NAME" INSTALL_MS="$INSTALL_MS" STRACE_LOG="$STRACE_LOG" DNS_LOG="$DNS_LOG" ERR_LOG="$ERR_LOG" "$VENV_DIR/bin/python" - <<\'PY_EOF\'',
     "import importlib, importlib.metadata, json, os, pathlib, re, sysconfig, time",
     "",
+    "def mark_walk_incomplete(_error):",
+    "    global allocation_complete",
+    "    allocation_complete = False",
+    "",
     'pkg_name = os.environ["PKG_NAME"]',
     'install_ms = int(os.environ.get("INSTALL_MS", "0") or 0)',
     'strace_log = os.environ.get("STRACE_LOG", "")',
@@ -397,15 +490,27 @@ export function buildPypiProbeScript(
     "sp_path = pathlib.Path(site_packages)",
     "disk_bytes = 0",
     "file_count = 0",
-    "for root, _, files in os.walk(sp_path):",
+    "allocated_bytes = 0",
+    "allocation_complete = True",
+    "seen_inodes = set()",
+    "for root, _, files in os.walk(sp_path, onerror=mark_walk_incomplete):",
     "    for f in files:",
     "        fp = os.path.join(root, f)",
     "        if not os.path.islink(fp):",
     "            try:",
     "                disk_bytes += os.path.getsize(fp)",
     "                file_count += 1",
+    "                st = os.stat(fp)",
+    '                if hasattr(st, "st_blocks"):',
+    "                    key = (st.st_dev, st.st_ino)",
+    "                    if key not in seen_inodes:",
+    "                        allocated_bytes += int(st.st_blocks) * 512",
+    "                        seen_inodes.add(key)",
+    "                else:",
+    "                    allocation_complete = False",
     "            except OSError:",
-    "                pass",
+    "                allocation_complete = False",
+    "disk_allocated_bytes = allocated_bytes if allocation_complete else None",
     "",
     "dists = list(importlib.metadata.distributions(path=[site_packages]))",
     'resolved_version = "unknown"',
@@ -487,6 +592,19 @@ export function buildPypiProbeScript(
     '    "topHeavyDeps": top_heavy,',
     '    "installHooks": hooks,',
     '    "egressHosts": sorted(seen),',
+    '    "diskAccounting": {',
+    '        "apparentBytes": disk_bytes,',
+    '        "allocatedBytes": disk_allocated_bytes,',
+    '        "allocationUnitBytes": 512,',
+    '        "allocationMethod": "st_blocks-512" if disk_allocated_bytes is not None else None,',
+    '        "npmCache": None,',
+    '        "python": {"cacheDisabled": True, "hardlinksCountedOnce": True},',
+    '        "notes": [',
+    '            "diskBytes remains the primary apparent-byte footprint from the purelib site-packages walk.",',
+    '            "Allocated bytes use st_blocks in 512-byte units and count hardlinked files once; unavailable metrics stay null.",',
+    '            "Python runs use cache-disabled installs, so no persistent cache saving is measured.",',
+    '        ],',
+    '    },',
     "}",
     'print("__BOOTTAX_JSON__:" + json.dumps(payload))',
     "PY_EOF",
@@ -499,6 +617,142 @@ const VALID_HOOKS: Record<InstallHookName, true> = {
   postinstall: true,
   setup_py: true,
 };
+
+function safeNonNegativeSafeInteger(value: unknown): number | null {
+  if (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    Number.isSafeInteger(value) &&
+    value >= 0
+  ) {
+    return value;
+  }
+  return null;
+}
+
+function parseBoundedStringList(raw: unknown, max: number): string[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const trimmed = item.trim();
+    if (!trimmed || trimmed.length > 214) continue;
+    if (!out.includes(trimmed)) out.push(trimmed);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+function parseOpportunityMetadata(raw: unknown): OpportunityMetadata | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const scanComplete = obj.scanComplete === true;
+  const declared = scanComplete
+    ? parseBoundedStringList(obj.declaredOptionalDependencies, 50)
+    : null;
+  const observed =
+    scanComplete && declared !== null
+      ? parseBoundedStringList(obj.observedOptionalDependencies, 50)
+      : null;
+  let duplicateVersions: DuplicateVersionGroup[] | null = null;
+  if (scanComplete && Array.isArray(obj.duplicateVersions)) {
+    duplicateVersions = [];
+    for (const item of obj.duplicateVersions) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const group = item as Record<string, unknown>;
+      if (typeof group.name !== "string" || group.name.trim().length === 0) continue;
+      const versions = Array.isArray(group.versions)
+        ? group.versions
+            .filter((v): v is string => typeof v === "string")
+            .map((v) => v.trim().slice(0, 80))
+            .filter(Boolean)
+            .slice(0, 8)
+        : [];
+      duplicateVersions.push({ name: group.name.trim().slice(0, 214), versions });
+      if (duplicateVersions.length >= 10) break;
+    }
+  }
+  let nativeRisks: NativeRisk[] | null = null;
+  if (Array.isArray(obj.nativeRisks)) {
+    nativeRisks = [];
+    for (const item of obj.nativeRisks) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const risk = item as Record<string, unknown>;
+      if (typeof risk.name !== "string" || risk.name.trim().length === 0) continue;
+      nativeRisks.push({
+        name: risk.name.trim().slice(0, 214),
+        reason:
+          typeof risk.reason === "string"
+            ? risk.reason.trim().slice(0, 200)
+            : "Platform-sensitive package metadata detected.",
+      });
+      if (nativeRisks.length >= 10) break;
+    }
+  }
+  return {
+    declaredOptionalDependencies: declared,
+    observedOptionalDependencies: observed,
+    duplicateVersions,
+    nativeRisks,
+    scanComplete,
+  };
+}
+
+function parseDiskAccounting(raw: unknown): DiskAccounting | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const apparentBytes = safeNonNegativeSafeInteger(obj.apparentBytes);
+  if (apparentBytes === null) return undefined;
+  const allocatedBytes =
+    obj.allocatedBytes === null || obj.allocatedBytes === undefined
+      ? null
+      : safeNonNegativeSafeInteger(obj.allocatedBytes);
+  const rawMethod = obj.allocationMethod;
+  const allocationMethod =
+    allocatedBytes !== null &&
+    (rawMethod === "gnu-du-B1" || rawMethod === "st_blocks-512")
+      ? rawMethod
+      : null;
+  let npmCache: DiskAccounting["npmCache"] = null;
+  if (obj.npmCache && typeof obj.npmCache === "object" && !Array.isArray(obj.npmCache)) {
+    const cache = obj.npmCache as Record<string, unknown>;
+    npmCache = {
+      apparentBytes: safeNonNegativeSafeInteger(cache.apparentBytes),
+      allocatedBytes: safeNonNegativeSafeInteger(cache.allocatedBytes),
+      basis: "ephemeral-fresh-install-cache",
+    };
+  }
+  let python: DiskAccounting["python"] = null;
+  if (obj.python && typeof obj.python === "object" && !Array.isArray(obj.python)) {
+    const py = obj.python as Record<string, unknown>;
+    python = {
+      cacheDisabled: py.cacheDisabled === true,
+      hardlinksCountedOnce: py.hardlinksCountedOnce === true,
+    };
+  }
+  const notes = Array.isArray(obj.notes)
+    ? obj.notes
+        .filter((item): item is string => typeof item === "string")
+        .map((item) => item.trim().slice(0, 300))
+        .filter(Boolean)
+        .slice(0, 10)
+    : [];
+  const allocationUnitBytes =
+    allocationMethod === "gnu-du-B1"
+      ? 1
+      : allocationMethod === "st_blocks-512"
+        ? 512
+        : null;
+  return {
+    apparentBytes,
+    allocatedBytes,
+    allocationUnitBytes,
+    allocationMethod,
+    npmCache,
+    python,
+    notes,
+  };
+}
 
 const JSON_SENTINEL = "__BOOTTAX_JSON__:";
 const NOT_FOUND_SENTINEL = "__BOOTTAX_ERR__:NOT_FOUND";
@@ -585,6 +839,8 @@ export function parseProbeOutput(
     .filter(Boolean)
     .slice(0, MAX_EGRESS_HOSTS);
 
+  const opportunityMetadata = parseOpportunityMetadata(parsed.opportunityMetadata);
+  const diskAccounting = parseDiskAccounting(parsed.diskAccounting);
   return {
     resolvedVersion: String(parsed.resolvedVersion ?? "unknown"),
     diskBytes: Math.max(0, Number(parsed.diskBytes ?? 0) || 0),
@@ -599,5 +855,7 @@ export function parseProbeOutput(
     installHooks,
     egressHosts,
     hookNetwork: parseHookNetwork(parsed.hookEvents, installHooks),
+    ...(opportunityMetadata ? { opportunityMetadata } : {}),
+    ...(diskAccounting ? { diskAccounting } : {}),
   };
 }

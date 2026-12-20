@@ -777,5 +777,136 @@ class ChatRoutingTests(unittest.TestCase):
             agent.call_boottax = original_profile
 
 
+class RuntimeAgentTests(unittest.TestCase):
+    def setUp(self):
+        self.original_get = agent.requests.get
+        self.original_post = agent.requests.post
+        self.original_secret = agent.AGENT_SECRET
+        self.original_runtime_url = agent.RUNTIME_URL
+        self.original_call_runtime = agent.call_runtime
+        self.original_call_boottax = agent.call_boottax
+        self.original_call_advice = agent.call_advice
+
+    def tearDown(self):
+        agent.requests.get = self.original_get
+        agent.requests.post = self.original_post
+        agent.AGENT_SECRET = self.original_secret
+        agent.RUNTIME_URL = self.original_runtime_url
+        agent.call_runtime = self.original_call_runtime
+        agent.call_boottax = self.original_call_boottax
+        agent.call_advice = self.original_call_advice
+
+    def test_parse_runtime_query_is_explicit_and_bounded(self):
+        self.assertEqual(
+            agent.parse_runtime_query("Runtime report for receipt rtExport01"),
+            "rtExport01",
+        )
+        self.assertEqual(
+            agent.parse_runtime_query("Show runtime tax summary for abcdefgh12"),
+            "abcdefgh12",
+        )
+        for prompt in [
+            "Profile @modelcontextprotocol/server-filesystem",
+            "Runtime report for receipt bad id",
+            "Runtime report",
+            "Measure runtime tax for rtExport01",
+        ]:
+            self.assertIsNone(agent.parse_runtime_query(prompt), prompt)
+
+    def test_call_runtime_is_read_only_get_without_secret(self):
+        calls = []
+        response = sys.modules["requests"].FakeResponse(
+            status_code=200, payload={"state": "eligible"}
+        )
+        agent.AGENT_SECRET = "top-secret-agent-key"
+
+        def fake_get(url, **kwargs):
+            calls.append((url, kwargs))
+            return response
+
+        def forbidden_post(*args, **kwargs):
+            raise AssertionError("runtime read must never POST")
+
+        agent.requests.get = fake_get
+        agent.requests.post = forbidden_post
+        status, data = agent.call_runtime("rtExport01")
+        self.assertEqual(status, 200)
+        self.assertEqual(data, {"state": "eligible"})
+        url, kwargs = calls[0]
+        split = urlsplit(url)
+        self.assertEqual(split.path, "/api/runtime")
+        self.assertEqual(parse_qs(split.query)["receiptId"], ["rtExport01"])
+        self.assertNotIn("x-boottax-agent-secret", kwargs["headers"])
+        self.assertEqual(kwargs["headers"], {"Accept": "application/json"})
+        self.assertFalse(kwargs["allow_redirects"])
+
+    def test_format_runtime_states_and_measured_summary(self):
+        eligible = agent.format_runtime(
+            200, {"state": "eligible"}, "rtExport01"
+        )
+        self.assertIn("never starts runtime experiments", eligible)
+        disabled = agent.format_runtime(404, {"state": "disabled"}, "rtExport01")
+        self.assertIn("disabled", disabled)
+        report = {
+            "status": "complete",
+            "package": {"name": "@modelcontextprotocol/server-filesystem", "resolvedVersion": "2.5.0"},
+            "filesystem": {"additionalRetainedApparentBytes": 2048},
+            "mcp": {"startupMs": 150},
+            "context": {"toolCount": 2, "totalSchemaBytes": 1100, "estimatedTokens": 275, "complete": True},
+        }
+        summary = agent.format_runtime(
+            200, {"state": "complete", "cached": True, "report": report}, "rtExport01"
+        )
+        self.assertIn("filesystem@2.5.0", summary)
+        self.assertIn("cached findings", summary)
+        self.assertIn("+2.0 KB", summary)
+        self.assertIn("~275 tokens (ESTIMATED)", summary)
+        self.assertIn("tools/call was never invoked", summary)
+        partial = agent.format_runtime(
+            200,
+            {
+                "state": "partial",
+                "report": {
+                    "status": "partial",
+                    "package": {"name": "pkg", "resolvedVersion": "1.0.0"},
+                    "filesystem": {"additionalRetainedApparentBytes": -1024},
+                    "mcp": {"startupMs": None},
+                    "context": None,
+                },
+            },
+            "rtExport01",
+        )
+        self.assertIn("-1.0 KB", partial)
+        self.assertIn("tool discovery did not complete", partial)
+        self.assertIn("Partial result", partial)
+
+    def test_chat_runtime_read_never_profiles_or_advises(self):
+        calls = []
+
+        def fake_runtime(receipt_id):
+            calls.append(receipt_id)
+            return 200, {"state": "eligible"}
+
+        def forbidden(*args, **kwargs):
+            raise AssertionError("runtime read must not profile or advise")
+
+        agent.call_runtime = fake_runtime
+        agent.call_boottax = forbidden
+        agent.call_advice = forbidden
+        ctx = FakeContext()
+        chat = sys.modules["uagents_core.contrib.protocols.chat"]
+        message = chat.ChatMessage(
+            timestamp=None,
+            msg_id="msg-1",
+            content=[chat.TextContent(type="text", text="Runtime report for receipt rtExport01")],
+        )
+        asyncio.run(agent.handle_chat(ctx, "sender", message))
+        self.assertEqual(calls, ["rtExport01"])
+        reply = "\n".join(
+            item.text for item in ctx.sent[1][1].content if isinstance(item, chat.TextContent)
+        )
+        self.assertIn("never starts runtime experiments", reply)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -42,6 +42,7 @@ from uagents_core.contrib.protocols.chat import (
 DEFAULT_API_URL = "https://boottax.vercel.app/api/profile"
 DEFAULT_SITE_URL = "https://boottax.vercel.app"
 DEFAULT_ADVICE_URL = "https://boottax.vercel.app/api/advice"
+DEFAULT_RUNTIME_URL = "https://boottax.vercel.app/api/runtime"
 
 # Connect and read ceilings: the profiler itself may run for up to 60s, so a
 # single short socket timeout would abort legitimate heavy installs.
@@ -53,6 +54,12 @@ READ_TIMEOUT_S = 45
 ADVICE_CONNECT_TIMEOUT_S = 3
 ADVICE_READ_TIMEOUT_S = 7
 ADVICE_REPLY_BUDGET_S = 12.0
+
+# Runtime reads are read-only GET lookups of already stored findings; the
+# agent never triggers a runtime VM experiment or sends a POST request.
+RUNTIME_CONNECT_TIMEOUT_S = 3
+RUNTIME_READ_TIMEOUT_S = 7
+RUNTIME_REPLY_BUDGET_S = 12.0
 
 MAX_ERROR_CHARS = 240
 MAX_DEP_LINES = 5
@@ -109,6 +116,13 @@ ALTERNATIVE_ADVICE_RE = re.compile(
     rf"(?:measured\s+)?(?:alternative|option|package)\s+(?:to|for)\s+"
     rf"(?:(?P<registry>pypi|npm):)?(?P<a>{ADVICE_PKG_PATTERN})"
     rf"{ADVICE_BUDGET_PATTERN}\s*[?.!]*\s*$",
+    re.IGNORECASE,
+)
+
+RUNTIME_QUERY_RE = re.compile(
+    r"^\s*(?:(?:show|get|summari[sz]e|read)\s+)?(?:the\s+)?runtime\s+"
+    r"(?:tax\s+)?(?:report|summary|results?)\s+(?:for\s+)?"
+    r"(?:receipt\s+)?(?P<id>[A-Za-z0-9_-]{8,24})\s*[?.!]*\s*$",
     re.IGNORECASE,
 )
 
@@ -196,6 +210,18 @@ def _resolve_advice_url() -> str:
 API_URL = _resolve_api_url()
 SITE_URL = _clean_site_url()
 ADVICE_URL = _resolve_advice_url()
+
+
+def _resolve_runtime_url() -> str:
+    if API_URL.endswith("/api/profile"):
+        return API_URL[: -len("/api/profile")] + "/api/runtime"
+    configured = os.environ.get("BOOTTAX_SITE_URL", "").strip()
+    if configured and re.match(r"^https?://", configured, re.IGNORECASE):
+        return configured.rstrip("/") + "/api/runtime"
+    return DEFAULT_RUNTIME_URL
+
+
+RUNTIME_URL = _resolve_runtime_url()
 
 
 class ParseResult(NamedTuple):
@@ -287,6 +313,14 @@ def looks_like_advice_intent(prompt: str) -> bool:
             re.IGNORECASE,
         )
     )
+
+
+def parse_runtime_query(prompt: str) -> str | None:
+    """Parse an explicit read-only runtime report query for one receipt ID."""
+    match = RUNTIME_QUERY_RE.match((prompt or "").strip())
+    if not match:
+        return None
+    return match.group("id")
 
 
 def parse_query(prompt: str) -> ParseResult:
@@ -384,6 +418,24 @@ def call_advice(
         url,
         headers={"Accept": "application/json"},
         timeout=(ADVICE_CONNECT_TIMEOUT_S, ADVICE_READ_TIMEOUT_S),
+        allow_redirects=False,
+    )
+    try:
+        payload = resp.json()
+    except ValueError:
+        return resp.status_code, None
+    return resp.status_code, payload if isinstance(payload, dict) else None
+
+
+def call_runtime(receipt_id: str) -> tuple[int, dict | None]:
+    """GET /api/runtime for already measured findings. Never sends secrets or POSTs."""
+    if not RUNTIME_URL:
+        return 0, None
+    url = f"{RUNTIME_URL}?{urlencode({'receiptId': receipt_id})}"
+    resp = requests.get(
+        url,
+        headers={"Accept": "application/json"},
+        timeout=(RUNTIME_CONNECT_TIMEOUT_S, RUNTIME_READ_TIMEOUT_S),
         allow_redirects=False,
     )
     try:
@@ -1002,6 +1054,88 @@ def format_advice(
     return "\n".join(lines)
 
 
+def _signed_bytes(value: object) -> str:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return "unavailable"
+    if value == 0:
+        return "0 B (unchanged)"
+    sign = "+" if value > 0 else "-"
+    return f"{sign}{_human_bytes(abs(value))}"
+
+
+def format_runtime(status: int, data: dict | None, receipt_id: str) -> str:
+    """Summarize only already stored runtime findings; never starts a VM."""
+    if status == 0:
+        return (
+            "**BootTax Runtime Tax:** The runtime endpoint is not configured for "
+            "this agent. No experiment was started."
+        )
+    if data is None:
+        return (
+            f"**BootTax Runtime Tax:** BootTax returned HTTP {status} without a JSON body. "
+            "No experiment was started."
+        )
+    state = str(data.get("state") or "unavailable")
+    if state == "disabled":
+        return (
+            "**BootTax Runtime Tax:** Experimental runtime measurement is disabled "
+            "on this deployment. No experiment was started."
+        )
+    if state == "eligible":
+        return (
+            f"**BootTax Runtime Tax:** No completed runtime measurement is stored for "
+            f"receipt `{receipt_id}`. Measuring startup behavior requires the explicit "
+            "button on the receipt page; this agent only reads measured results and "
+            "never starts runtime experiments."
+        )
+    if state in ("invalid", "unsupported", "unavailable", "error", "timeout", "measuring"):
+        message = str(data.get("message") or "Runtime measurement is not available.")
+        return f"**BootTax Runtime Tax:** {message[:MAX_ERROR_CHARS]}"
+    report = data.get("report") if isinstance(data.get("report"), dict) else None
+    if not report:
+        message = str(data.get("message") or "No measured runtime findings are available.")
+        return f"**BootTax Runtime Tax:** {message[:MAX_ERROR_CHARS]}"
+    pkg = report.get("package") if isinstance(report.get("package"), dict) else {}
+    name = str(pkg.get("name") or "unknown")
+    version = str(pkg.get("resolvedVersion") or "unknown")
+    filesystem = report.get("filesystem") if isinstance(report.get("filesystem"), dict) else {}
+    mcp = report.get("mcp") if isinstance(report.get("mcp"), dict) else {}
+    context = report.get("context") if isinstance(report.get("context"), dict) else None
+    report_status = str(report.get("status") or state)
+    lines = [f"**BootTax Runtime Tax — `{name}@{version}` ({report_status})**"]
+    if data.get("cached"):
+        lines[0] += " · cached findings"
+    lines.append(
+        f"- **Additional retained disk:** {_signed_bytes(filesystem.get('additionalRetainedApparentBytes'))}"
+    )
+    startup_ms = mcp.get("startupMs")
+    lines.append(
+        f"- **MCP startup:** {_human_ms(startup_ms) if isinstance(startup_ms, (int, float)) else 'unavailable'}"
+    )
+    if context:
+        lines.append(
+            f"- **Context tax:** {context.get('toolCount', 0)} tools · "
+            f"{_human_bytes(context.get('totalSchemaBytes'))} schema bytes · "
+            f"~{context.get('estimatedTokens', 0)} tokens (ESTIMATED)"
+        )
+        if not context.get("complete", False):
+            lines.append(
+                "- **Inventory:** partial/truncated; not presented as the complete tool list."
+            )
+    else:
+        lines.append("- **Context tax:** tool discovery did not complete; no inventory claimed.")
+    if report_status != "complete":
+        lines.append(
+            "- **Partial result:** startup or discovery did not complete; no complete claim is made."
+        )
+    lines.append(
+        "- **Limitations:** tools/call was never invoked, no browser or first-use tool assets were exercised, "
+        "and startup measurements do not prove package safety."
+    )
+    lines.append(f"- **Receipt:** {SITE_URL}/r/{receipt_id}")
+    return "\n".join(lines)
+
+
 @chat_proto.on_message(ChatMessage)
 async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
     await ctx.send(
@@ -1026,7 +1160,30 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
         )
     else:
         advice_query = parse_advice_query(user_text)
-        if advice_query is not None:
+        runtime_receipt_id = parse_runtime_query(user_text)
+        if runtime_receipt_id is not None:
+            ctx.logger.info("BootTax runtime read request")
+            try:
+                status, data = await asyncio.wait_for(
+                    asyncio.to_thread(call_runtime, runtime_receipt_id),
+                    timeout=RUNTIME_REPLY_BUDGET_S,
+                )
+                reply = format_runtime(status, data, runtime_receipt_id)
+            except asyncio.TimeoutError:
+                ctx.logger.warning("BootTax runtime read timed out")
+                reply = (
+                    "**BootTax Runtime Tax Timeout:** The read-only lookup did not finish "
+                    "within the reply budget. Nothing was measured or started."
+                )
+            except Exception as exc:  # noqa: BLE001 - chat must always get a reply
+                ctx.logger.warning(
+                    f"BootTax runtime read failed ({type(exc).__name__})"
+                )
+                reply = (
+                    "**BootTax Runtime Tax Error:** Could not reach the runtime report "
+                    "endpoint. Nothing was measured or started."
+                )
+        elif advice_query is not None:
             # Log only the request shape — never the prompt, headers, or secret.
             ctx.logger.info(
                 f"BootTax advice request: kind={advice_query.kind} budget={advice_query.under_mb is not None}"

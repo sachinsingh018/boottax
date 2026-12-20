@@ -850,12 +850,12 @@ export function AdvicePanel({
             It may have been mistyped or expired. Re-profile the package from
             the Profiler — nothing runs automatically.
           </p>
-          <Link
+          <a
             href="/#profiler"
             className="inline-flex min-h-11 w-fit items-center rounded-sm border border-zinc-500 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-800 transition hover:border-[#18181B]"
           >
             Open Profiler
-          </Link>
+          </a>
         </div>
       );
     }
@@ -899,12 +899,12 @@ export function AdvicePanel({
               Measure alternative
             </button>
           )}
-          <Link
+          <a
             href="/#profiler"
             className="inline-flex min-h-11 items-center rounded-sm border border-zinc-500 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-800 transition hover:border-[#18181B]"
           >
             Open Profiler
-          </Link>
+          </a>
         </div>
       </div>
     );

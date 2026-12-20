@@ -490,6 +490,10 @@ async function runProfilePipeline(
         hasInstallScripts,
         egressHosts: raw.egressHosts,
         ...(raw.hookNetwork ? { hookNetwork: raw.hookNetwork } : {}),
+        ...(raw.opportunityMetadata
+          ? { opportunityMetadata: raw.opportunityMetadata }
+          : {}),
+        ...(raw.diskAccounting ? { diskAccounting: raw.diskAccounting } : {}),
         sandboxBootMs: execResult.sandboxBootMs,
         fallbackReason: null,
         createdAt: new Date().toISOString(),
@@ -578,6 +582,7 @@ async function runProfilePipeline(
           pkg: validated.pkg,
           requestedSpec: validated.requestedSpec,
           fallbackMeta,
+          fallbackVersion: validated.version !== "latest" ? validated.version : null,
           // The ceiling the probe actually hit (guest GNU timeout or host race),
           // never the whole request time, which also contains queueing and cache I/O.
           elapsedMs: err.elapsedMs,

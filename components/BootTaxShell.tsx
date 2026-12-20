@@ -33,6 +33,7 @@ interface BootTaxShellProps {
   storageState: "ok" | "unavailable";
   enablePypi: boolean;
   enableOptimizer?: boolean;
+  enableRuntime?: boolean;
   exploreData: ExploreData;
 }
 
@@ -42,14 +43,25 @@ export function BootTaxShell({
   storageState,
   enablePypi,
   enableOptimizer = false,
+  enableRuntime = false,
   exploreData,
 }: BootTaxShellProps) {
   const [activeTab, setActiveTab] = useState<TabId>("profiler");
   const [vmActive, setVmActive] = useState(false);
 
+  const focusProfiler = useCallback(() => {
+    requestAnimationFrame(() => {
+      if (location.hash !== "#profiler") return;
+      const input = document.getElementById("boottax-package-input");
+      input?.focus({ preventScroll: true });
+      input?.scrollIntoView({ block: "center" });
+    });
+  }, []);
+
   useEffect(() => {
     const syncFromLocation = () => {
       setActiveTab(tabFromHash(window.location.hash));
+      if (window.location.hash === "#profiler") focusProfiler();
     };
     syncFromLocation();
     window.addEventListener("hashchange", syncFromLocation);
@@ -58,7 +70,7 @@ export function BootTaxShell({
       window.removeEventListener("hashchange", syncFromLocation);
       window.removeEventListener("popstate", syncFromLocation);
     };
-  }, []);
+  }, [focusProfiler]);
 
   const selectTab = useCallback((tab: TabId) => {
     setActiveTab(tab);
@@ -67,8 +79,9 @@ export function BootTaxShell({
     if (window.location.hash !== target) {
       window.history.pushState(null, "", target);
     }
-    window.scrollTo({ top: 0 });
-  }, []);
+    if (tab === "profiler") focusProfiler();
+    else window.scrollTo({ top: 0 });
+  }, [focusProfiler]);
 
   const hero = (
     <div className="flex max-w-[620px] flex-col gap-2 sm:gap-4">
@@ -98,7 +111,7 @@ export function BootTaxShell({
           <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-x-4 gap-y-0 px-4 py-1 sm:gap-y-2 sm:py-3 sm:px-8 lg:px-10">
             <button
               type="button"
-              onClick={() => selectTab("profiler")}
+              onClick={() => { selectTab("profiler"); window.history.replaceState(null, "", location.pathname); window.scrollTo(0, 0); }}
               className="flex items-center gap-2 rounded-md py-1 font-sans text-lg font-semibold tracking-tight text-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
               aria-label="BootTax Profiler"
             >
@@ -151,6 +164,7 @@ export function BootTaxShell({
               storageState={storageState}
               enablePypi={enablePypi}
               enableOptimizer={enableOptimizer}
+              enableRuntime={enableRuntime}
               hero={hero}
               onVmActivityChange={setVmActive}
               belowControls={

@@ -13,7 +13,15 @@ import {
   getOptimizationPrescription,
   type OptimizeResultClassification,
 } from "@/lib/optimization-eligibility";
-import type { OptimizeResponse } from "@/lib/optimization-contract";
+import type {
+  OptimizeEvidenceLabels,
+  OptimizeOpportunitySummary,
+  OptimizeResponse,
+} from "@/lib/optimization-contract";
+import {
+  buildEvidenceLabels,
+  buildOpportunitySummary,
+} from "@/lib/optimization-opportunity";
 import type { Receipt } from "@/lib/types";
 
 interface OptimizePanelProps {
@@ -154,6 +162,165 @@ function resultTone(kind: OptimizeResultClassification["kind"]): string {
     return "border-red-700/60 bg-red-50 text-red-900";
   }
   return "border-amber-600/60 bg-amber-50 text-amber-900";
+}
+
+function OpportunitySummary({ opportunity }: { opportunity: OptimizeOpportunitySummary }) {
+  const listOrUnknown = (values: string[] | null): string => {
+    if (values === null) return "Unknown (not recorded)";
+    if (values.length === 0) return "None detected";
+    return values.slice(0, 8).join(", ");
+  };
+  const duplicatesText =
+    opportunity.duplicateVersions === null
+      ? "Unknown (not recorded)"
+      : opportunity.duplicateVersions.length === 0
+        ? "None detected"
+        : opportunity.duplicateVersions
+            .map((group) => `${group.name} (${group.versions.join(", ")})`)
+            .join("; ");
+  const risksText =
+    opportunity.nativeRisks === null
+      ? "Unknown (not recorded)"
+      : opportunity.nativeRisks.length === 0
+        ? "None detected"
+        : opportunity.nativeRisks
+            .map((risk) => `${risk.name}: ${risk.reason}`)
+            .join("; ");
+  const opportunityLabel =
+    opportunity.optionalOpportunity === "possible"
+      ? "Optional dependencies declared and observed — possible target"
+      : opportunity.optionalOpportunity === "not-declared"
+        ? "No optional dependencies declared for this package"
+        : "Unknown — metadata missing or incomplete";
+  return (
+    <div className="mt-2.5 flex flex-col gap-1 rounded border border-zinc-300 bg-white/50 p-2.5 text-[10px] leading-relaxed text-zinc-700">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-bold uppercase tracking-wider text-zinc-700">
+          Opportunity summary
+        </span>
+        <span className="rounded-sm border border-zinc-400 bg-white/70 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-700">
+          {opportunity.optionalOpportunity}
+        </span>
+      </div>
+      <p>{opportunityLabel}.</p>
+      <dl className="grid gap-x-2 gap-y-0.5">
+        <div>
+          <dt className="inline font-semibold text-zinc-800">Declared optional deps: </dt>
+          <dd className="inline break-words">{listOrUnknown(opportunity.declaredOptionalDependencies)}</dd>
+        </div>
+        <div>
+          <dt className="inline font-semibold text-zinc-800">Observed installed optionals: </dt>
+          <dd className="inline break-words">{listOrUnknown(opportunity.observedInstalledOptionalDependencies)}</dd>
+        </div>
+        <div>
+          <dt className="inline font-semibold text-zinc-800">Potential duplicate versions: </dt>
+          <dd className="inline break-words">{duplicatesText}</dd>
+        </div>
+        <div>
+          <dt className="inline font-semibold text-zinc-800">Native/platform risks: </dt>
+          <dd className="inline break-words">{risksText}</dd>
+        </div>
+      </dl>
+      {opportunity.nativeRiskDetected === true && (
+        <p className="rounded-sm border border-amber-600/60 bg-amber-50/80 px-2 py-1 text-amber-950">
+          Platform/native-sensitive packages detected: optimized command and starter ZIP are suppressed.
+        </p>
+      )}
+      <ul className="list-disc space-y-0.5 pl-4 text-[10px] text-zinc-600">
+        {opportunity.notes.slice(0, 5).map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function EvidenceLadder({ evidence }: { evidence: OptimizeEvidenceLabels }) {
+  const rows: Array<{ label: string; value: string; tone: string }> = [
+    {
+      label: "Proposed",
+      value: evidence.proposed ? "Yes" : "No",
+      tone: evidence.proposed
+        ? "border-zinc-500 bg-white/70 text-zinc-800"
+        : "border-zinc-400 bg-white/60 text-zinc-600",
+    },
+    {
+      label: "Measured",
+      value: evidence.measured ? "Yes" : "Not yet",
+      tone: evidence.measured
+        ? "border-emerald-700/50 bg-emerald-50 text-emerald-900"
+        : "border-zinc-400 bg-white/60 text-zinc-600",
+    },
+    {
+      label: "Both imports passed",
+      value:
+        evidence.bothImportsPassed === true
+          ? "Yes"
+          : evidence.bothImportsPassed === false
+            ? "No — failed"
+            : "Not recorded",
+      tone:
+        evidence.bothImportsPassed === true
+          ? "border-emerald-700/50 bg-emerald-50 text-emerald-900"
+          : evidence.bothImportsPassed === false
+            ? "border-red-700/50 bg-red-50 text-red-900"
+            : "border-amber-600/60 bg-amber-50 text-amber-900",
+    },
+    {
+      label: "Selected behavior tested",
+      value:
+        evidence.selectedBehaviorTested === true
+          ? "Yes"
+          : evidence.selectedBehaviorTested === false
+            ? "No — failed"
+            : "Not recorded",
+      tone:
+        evidence.selectedBehaviorTested === true
+          ? "border-emerald-700/50 bg-emerald-50 text-emerald-900"
+          : evidence.selectedBehaviorTested === false
+            ? "border-red-700/50 bg-red-50 text-red-900"
+            : "border-zinc-400 bg-white/60 text-zinc-600",
+    },
+    {
+      label: "Application tested",
+      value:
+        evidence.applicationTested === true
+          ? "Yes"
+          : evidence.applicationTested === false
+            ? "No — failed"
+            : "Not recorded",
+      tone:
+        evidence.applicationTested === true
+          ? "border-emerald-700/50 bg-emerald-50 text-emerald-900"
+          : evidence.applicationTested === false
+            ? "border-red-700/50 bg-red-50 text-red-900"
+            : "border-zinc-400 bg-white/60 text-zinc-600",
+    },
+  ];
+  return (
+    <div className="rounded border border-zinc-300 bg-white/50 p-2.5">
+      <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-700">
+        Evidence recorded
+      </p>
+      <ul className="mt-1.5 flex flex-col gap-1">
+        {rows.map((row) => (
+          <li
+            key={row.label}
+            className="flex flex-wrap items-center justify-between gap-1.5 text-[10px]"
+          >
+            <span className="font-semibold text-zinc-800">{row.label}</span>
+            <span className={`rounded-sm border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${row.tone}`}>
+              {row.value}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
+        Module import is not a CLI, MCP, runtime or security guarantee. Behavior
+        and application checks are not recorded by this probe.
+      </p>
+    </div>
+  );
 }
 
 export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
@@ -320,7 +487,14 @@ export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
     measuredResult &&
     classification?.kind === "verified-reduction" &&
     prescription.eligible &&
-    result?.policy === "omit-optional";
+    result?.policy === "omit-optional" &&
+    result?.opportunity?.safeToPrescribe !== false;
+  const opportunity = result?.opportunity ?? buildOpportunitySummary(receipt.opportunityMetadata);
+  const evidenceLabels: OptimizeEvidenceLabels | null =
+    result?.evidence ??
+    (measuredResult && importCheck
+      ? buildEvidenceLabels({ measured: true, importCheck })
+      : null);
   const command =
     canExportZip && typeof result?.command === "string"
       ? result.command
@@ -363,6 +537,13 @@ export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
         {receipt.depCount} dep{receipt.depCount === 1 ? "" : "s"} ·{" "}
         {formatDuration(receipt.installMs)} ·{" "}
         {hookFlagLabel(receipt.hasInstallScripts)}
+      </p>
+
+      <OpportunitySummary opportunity={opportunity} />
+      <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
+        Compare another release of this same package in the receipt’s “Compare
+        another version” panel below (saved receipts only; no automatic
+        downgrade is recommended).
       </p>
 
       {phase === "idle" && (
@@ -551,6 +732,8 @@ export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
                   : "Compatibility unverified: module import could not be verified on both sides in this probe. This does not prove an npm CLI or MCP server works."}
             </p>
 
+            {evidenceLabels && <EvidenceLadder evidence={evidenceLabels} />}
+
             {canExportZip ? (
               <div className="flex flex-col gap-2 rounded border border-emerald-700/40 bg-emerald-50/60 p-2.5">
                 {prescription.caveats[0] && (
@@ -587,10 +770,12 @@ export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
               </div>
             ) : (
               <div className="rounded border border-amber-600/50 bg-amber-50/70 p-2.5 text-[10px] leading-relaxed text-amber-950">
-                {classification.kind === "verified-reduction" &&
-                !prescription.eligible
-                  ? "Report only. This version hasn’t been reviewed for a starter ZIP or install command."
-                  : "Report only. This result doesn’t qualify for an optimized setup."}
+                {opportunity.nativeRiskDetected === true
+                  ? "Report only. Platform/native-sensitive packages were detected; the optimized command and starter ZIP are suppressed."
+                  : classification.kind === "verified-reduction" &&
+                      !prescription.eligible
+                    ? "Report only. This version hasn’t been reviewed for a starter ZIP or install command."
+                    : "Report only. This result doesn’t qualify for an optimized setup."}
               </div>
             )}
 
@@ -714,6 +899,24 @@ export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
             </details>
           </div>
         )}
+
+      <div className="mt-3 rounded border border-zinc-300 bg-white/50 p-2.5 text-[10px] leading-relaxed text-zinc-700">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-700">
+            Experimental dedupe
+          </h4>
+          <span className="rounded-sm border border-zinc-400 bg-white/70 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-700">
+            Disabled · Unavailable in V7
+          </span>
+        </div>
+        <p className="mt-1">
+          No live isolated validation of install + <code>npm dedupe</code> +
+          dependency consistency + the same import check was run within the V7
+          sandbox budget, and the current optimizer time ceiling may not fit it.
+          Deduplication stays disabled and never mixes evidence with optional
+          omission; no ZIP is offered for dedupe.
+        </p>
+      </div>
 
       <p role="status" aria-live="polite" className="sr-only">
         {copied ? "Install command copied." : ""}

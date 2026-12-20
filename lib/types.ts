@@ -34,6 +34,48 @@ export interface HeavyDep {
   sharePct: number;
 }
 
+export interface NativeRisk {
+  name: string;
+  reason: string;
+}
+
+export interface DuplicateVersionGroup {
+  name: string;
+  versions: string[];
+}
+
+/**
+ * Verified metadata collected inside the clean-room probe. Null fields mean
+ * unknown/unavailable, never absence. Legacy receipts omit this entirely.
+ */
+export interface OpportunityMetadata {
+  declaredOptionalDependencies: string[] | null;
+  observedOptionalDependencies: string[] | null;
+  duplicateVersions: DuplicateVersionGroup[] | null;
+  nativeRisks: NativeRisk[] | null;
+  scanComplete: boolean;
+}
+
+export interface DiskCacheAccounting {
+  apparentBytes: number | null;
+  allocatedBytes: number | null;
+  basis: "ephemeral-fresh-install-cache";
+}
+
+export interface DiskAccounting {
+  /** Same primary footprint as receipt.diskBytes. */
+  apparentBytes: number;
+  /** Allocated bytes on the measured tree, or null when unavailable. */
+  allocatedBytes: number | null;
+  /** GNU du -B1 reports 1-byte units; Python st_blocks uses 512-byte units. */
+  allocationUnitBytes: 1 | 512 | null;
+  allocationMethod: "gnu-du-B1" | "st_blocks-512" | null;
+  /** Fresh npm cache measured separately; never added into diskBytes. */
+  npmCache: DiskCacheAccounting | null;
+  python: { cacheDisabled: boolean; hardlinksCountedOnce: boolean } | null;
+  notes: string[];
+}
+
 /** Best-effort observations only, never a security verdict. */
 export interface HookNetwork {
   method: "node-tcp";
@@ -77,6 +119,10 @@ export interface Receipt {
   /** v2: Unique remote hosts or IP:port targets contacted during install under strace/tcpdump. */
   egressHosts: string[];
   hookNetwork?: HookNetwork;
+  /** Optional verified metadata for the same-package optimizer opportunity summary. */
+  opportunityMetadata?: OpportunityMetadata;
+  /** Optional disk accounting breakdown; primary diskBytes remains unchanged. */
+  diskAccounting?: DiskAccounting;
   /** Luxor microVM boot overhead in ms (reported separately; excluded from installMs). */
   sandboxBootMs: number | null;
   /** Human-readable explanation when status === "TIMED_OUT_HEAVY". */

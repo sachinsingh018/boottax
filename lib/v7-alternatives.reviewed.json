@@ -1,0 +1,2637 @@
+{
+  "schemaVersion": 1,
+  "overlayVersion": "v7.0.0",
+  "kind": "boottax-v7-reviewed-alternatives-overlay",
+  "reviewedOn": "2026-12-19",
+  "attribution": {
+    "project": "BootTax V7 reviewed alternatives overlay",
+    "license": "Project review",
+    "sourceUrl": "https://github.com/boottax/boottax/blob/main/research/v7/alternative-review-ledger.json"
+  },
+  "counts": {
+    "packageAlternatives": 70,
+    "nativeSubstitutions": 7
+  },
+  "packageAlternatives": [
+    {
+      "id": "v7-npm-modelcontextprotocol-server-filesystem-npm-danielsuguimoto-readonly-server-filesystem",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "@modelcontextprotocol/server-filesystem",
+        "normalizedPkg": "@modelcontextprotocol/server-filesystem",
+        "reviewedVersion": "2.5.0",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "@danielsuguimoto/readonly-server-filesystem",
+        "normalizedPkg": "@danielsuguimoto/readonly-server-filesystem",
+        "reviewedVersion": "0.6.3",
+        "supportedRange": ">=0.6.0 <1.0.0"
+      },
+      "category": "Filesystem MCP",
+      "sharedUseCase": "Local filesystem inspection through a stdio MCP server restricted to explicitly allowed directories (read, list, search and metadata).",
+      "migrationCaveat": "Not drop-in and weaker access model: @danielsuguimoto/readonly-server-filesystem only implements read_file, read_multiple_files, list_directory, search_files, get_file_info and list_allowed_directories using allowed directories passed as CLI args. It has no write, edit, create, move, delete, Roots or Streamable HTTP support, depends on very old @modelcontextprotocol/sdk 0.5.0 (published 2025-04) and has no declared Node engines; official @modelcontextprotocol/server-filesystem supports read-only mode via --read-only, write/delete tools with confirmation, Roots and both protocol eras. Never treat it as equivalent when writes or protocol parity are required.",
+      "notDropIn": true,
+      "maintenance": "Candidate last published 2025-04-18 and pins @modelcontextprotocol/sdk 0.5.0; verify protocol compatibility before use.",
+      "sourceUrls": [
+        "https://raw.githubusercontent.com/modelcontextprotocol/servers/main/src/filesystem/README.md",
+        "https://raw.githubusercontent.com/danielsuguimoto/readonly-filesystem-mcp/main/README.md",
+        "https://registry.npmjs.org/%40danielsuguimoto%2Freadonly-server-filesystem/latest",
+        "https://github.com/danielsuguimoto/readonly-filesystem-mcp",
+        "https://registry.npmjs.org/%40modelcontextprotocol%2Fserver-filesystem/latest",
+        "https://modelcontextprotocol.io"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/%40modelcontextprotocol%2Fserver-filesystem/2.5.0",
+        "target": "https://registry.npmjs.org/%40danielsuguimoto%2Freadonly-server-filesystem/0.6.3"
+      }
+    },
+    {
+      "id": "v7-npm-ajv-npm-exodus-schemasafe",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "ajv",
+        "normalizedPkg": "ajv",
+        "reviewedVersion": "8.20.0",
+        "supportedRange": ">=8.0.0 <9.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "@exodus/schemasafe",
+        "normalizedPkg": "@exodus/schemasafe",
+        "reviewedVersion": "1.3.0",
+        "supportedRange": ">=1.3.0 <2.0.0"
+      },
+      "category": "Schema validation",
+      "sharedUseCase": "Compiling and validating JSON Schema documents in JavaScript.",
+      "migrationCaveat": "Not drop-in: @exodus/schemasafe is a code-generating JSON Schema validator with a different API, dialect/module support and format/keyword subset than Ajv. Review draft support, custom keywords, error formats and code generation constraints.",
+      "notDropIn": true,
+      "maintenance": "Candidate last published 2023-08-29; review maintenance expectations.",
+      "sourceUrls": [
+        "https://github.com/ExodusMovement/schemasafe#readme",
+        "https://ajv.js.org/",
+        "https://registry.npmjs.org/%40exodus%2Fschemasafe/latest",
+        "https://github.com/ExodusMovement/schemasafe",
+        "https://registry.npmjs.org/ajv/latest",
+        "https://ajv.js.org"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/ajv/8.20.0",
+        "target": "https://registry.npmjs.org/%40exodus%2Fschemasafe/1.3.0"
+      }
+    },
+    {
+      "id": "v7-npm-animejs-npm-motion",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "animejs",
+        "normalizedPkg": "animejs",
+        "reviewedVersion": "5.1.0",
+        "supportedRange": ">=5.0.0 <6.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "motion",
+        "normalizedPkg": "motion",
+        "reviewedVersion": "15.0.3",
+        "supportedRange": ">=15.0.0 <16.0.0"
+      },
+      "category": "Animation",
+      "sharedUseCase": "Creating JavaScript/Web animations and transitions for UI elements.",
+      "migrationCaveat": "Not drop-in: Anime.js uses its own timeline/animation engine syntax, while Motion (Framer Motion family) has DOM/React/Vue APIs, spring/scroll features and different timeline/playback semantics. Timelines, easing, SVG and lifecycle code need rewriting and peer runtime review.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://motion.dev/docs",
+        "https://animejs.com/documentation/",
+        "https://registry.npmjs.org/motion/latest",
+        "https://github.com/motiondivision/motion#readme",
+        "https://registry.npmjs.org/animejs/latest",
+        "https://animejs.com"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/animejs/5.1.0",
+        "target": "https://registry.npmjs.org/motion/15.0.3"
+      }
+    },
+    {
+      "id": "v7-npm-archiver-npm-fflate",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "archiver",
+        "normalizedPkg": "archiver",
+        "reviewedVersion": "8.0.0",
+        "supportedRange": ">=8.0.0 <9.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "fflate",
+        "normalizedPkg": "fflate",
+        "reviewedVersion": "0.8.4",
+        "supportedRange": ">=0.8.0 <0.9.0"
+      },
+      "category": "Archive creation",
+      "sharedUseCase": "Creating compressed ZIP archives in Node.js and browsers.",
+      "migrationCaveat": "Not drop-in: Archiver streams multiple formats (ZIP, TAR, GZIP) with plugins/globs and Node streams; Fflate is a fast pure-JS compression library focused on ZIP/gzip/deflate with in-memory buffers and a different API. TAR, streaming append, permissions and archive plugins are not equivalent.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://101arrowz.github.io/fflate/",
+        "https://github.com/archiverjs/node-archiver",
+        "https://registry.npmjs.org/fflate/latest",
+        "https://101arrowz.github.io/fflate",
+        "https://registry.npmjs.org/archiver/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/archiver/8.0.0",
+        "target": "https://registry.npmjs.org/fflate/0.8.4"
+      }
+    },
+    {
+      "id": "v7-npm-axios-npm-redaxios",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "axios",
+        "normalizedPkg": "axios",
+        "reviewedVersion": "1.22.0",
+        "supportedRange": ">=1.0.0 <2.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "redaxios",
+        "normalizedPkg": "redaxios",
+        "reviewedVersion": "0.5.1",
+        "supportedRange": ">=0.5.0 <1.0.0"
+      },
+      "category": "HTTP client",
+      "sharedUseCase": "Promise-based HTTP client with an Axios-like request API for Node.js and browsers.",
+      "migrationCaveat": "Not drop-in: Redaxios is a small fetch wrapper that implements a subset of the Axios API. It does not provide Axios interceptors, upload progress events, Node HTTP adapter options, proxy agents or the full Axios configuration surface. Review cancellation, error shapes, baseURL and custom instances.",
+      "notDropIn": true,
+      "maintenance": "Redaxios last published 2022-08-18; verify maintenance expectations.",
+      "sourceUrls": [
+        "https://github.com/developit/redaxios#readme",
+        "https://axios-http.com/docs/intro",
+        "https://registry.npmjs.org/redaxios/latest",
+        "https://github.com/developit/redaxios",
+        "https://registry.npmjs.org/axios/latest",
+        "https://axios-http.com"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/axios/1.22.0",
+        "target": "https://registry.npmjs.org/redaxios/0.5.1"
+      }
+    },
+    {
+      "id": "v7-npm-chalk-npm-kleur",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "chalk",
+        "normalizedPkg": "chalk",
+        "reviewedVersion": "6.0.1",
+        "supportedRange": ">=6.0.0 <7.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "kleur",
+        "normalizedPkg": "kleur",
+        "reviewedVersion": "4.1.5",
+        "supportedRange": ">=4.0.0 <5.0.0"
+      },
+      "category": "Terminal styling",
+      "sharedUseCase": "ANSI terminal text coloring and styling in Node.js and browsers.",
+      "migrationCaveat": "Not drop-in: Kleur provides chainable color functions but differs from Chalk in color detection, nesting/reset behavior, supported styles and export shape. Review conditional color enabling and template usage.",
+      "notDropIn": true,
+      "maintenance": "Candidate last published 2022-06-26; verify maintenance expectations.",
+      "sourceUrls": [
+        "https://github.com/lukeed/kleur#readme",
+        "https://github.com/chalk/chalk#readme",
+        "https://registry.npmjs.org/kleur/latest",
+        "https://registry.npmjs.org/chalk/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/chalk/6.0.1",
+        "target": "https://registry.npmjs.org/kleur/4.1.5"
+      }
+    },
+    {
+      "id": "v7-npm-chalk-npm-yoctocolors",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "chalk",
+        "normalizedPkg": "chalk",
+        "reviewedVersion": "6.0.1",
+        "supportedRange": ">=6.0.0 <7.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "yoctocolors",
+        "normalizedPkg": "yoctocolors",
+        "reviewedVersion": "2.2.0",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "category": "Terminal styling",
+      "sharedUseCase": "ANSI terminal text coloring and styling in Node.js.",
+      "migrationCaveat": "Not drop-in: Yoctocolors exposes template-string/functions without Chalk's chainable builder, color-level objects or full styling API surface. Review chaining, conditional styling, color detection and Node >=18 runtime floor.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/sindresorhus/yoctocolors#readme",
+        "https://github.com/chalk/chalk#readme",
+        "https://registry.npmjs.org/yoctocolors/latest",
+        "https://registry.npmjs.org/chalk/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/chalk/6.0.1",
+        "target": "https://registry.npmjs.org/yoctocolors/2.2.0"
+      }
+    },
+    {
+      "id": "v7-npm-chart-js-npm-lightweight-charts",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "chart.js",
+        "normalizedPkg": "chart.js",
+        "reviewedVersion": "4.6.3",
+        "supportedRange": ">=4.0.0 <5.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "lightweight-charts",
+        "normalizedPkg": "lightweight-charts",
+        "reviewedVersion": "5.4.0",
+        "supportedRange": ">=5.0.0 <6.0.0"
+      },
+      "category": "Charting",
+      "sharedUseCase": "Rendering financial/time-series charts in browser applications.",
+      "migrationCaveat": "Not drop-in and narrow subset: Chart.js handles many chart types via canvas and plugins; lightweight-charts focuses on financial candlestick/line/time-series charts with a different API and requires its attribution notice unless licensed. General chart types, plugins and scales must be rebuilt; review license/attribution terms.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://tradingview.github.io/lightweight-charts/docs",
+        "https://www.chartjs.org/docs/latest/",
+        "https://registry.npmjs.org/lightweight-charts/latest",
+        "https://www.tradingview.com/lightweight-charts/",
+        "https://registry.npmjs.org/chart.js/latest",
+        "https://www.chartjs.org"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/chart.js/4.6.3",
+        "target": "https://registry.npmjs.org/lightweight-charts/5.4.0"
+      }
+    },
+    {
+      "id": "v7-npm-cheerio-npm-node-html-parser",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "cheerio",
+        "normalizedPkg": "cheerio",
+        "reviewedVersion": "1.2.0",
+        "supportedRange": ">=1.0.0 <2.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "node-html-parser",
+        "normalizedPkg": "node-html-parser",
+        "reviewedVersion": "9.0.22",
+        "supportedRange": ">=9.0.0 <10.0.0"
+      },
+      "category": "HTML parsing",
+      "sharedUseCase": "Parsing and traversing HTML documents with selector APIs in Node.js.",
+      "migrationCaveat": "Not drop-in: node-html-parser is a lighter parser with a different DOM/selector API and less jQuery compatibility than Cheerio; malformed HTML recovery, CSS selector coverage, manipulation methods and serialization differ. Review selectors and mutations.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/taoqf/node-html-parser#readme",
+        "https://cheerio.js.org/",
+        "https://registry.npmjs.org/node-html-parser/latest",
+        "https://github.com/taoqf/node-html-parser",
+        "https://registry.npmjs.org/cheerio/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/cheerio/1.2.0",
+        "target": "https://registry.npmjs.org/node-html-parser/9.0.22"
+      }
+    },
+    {
+      "id": "v7-npm-chokidar-npm-parcel-watcher",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "chokidar",
+        "normalizedPkg": "chokidar",
+        "reviewedVersion": "6.0.1",
+        "supportedRange": ">=6.0.0 <7.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "@parcel/watcher",
+        "normalizedPkg": "@parcel/watcher",
+        "reviewedVersion": "2.6.0",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "category": "File watching",
+      "sharedUseCase": "Watching files and directories for changes in Node.js applications.",
+      "migrationCaveat": "Not drop-in: @parcel/watcher uses native platform bindings (optional dependencies) and a different event/subscription API than Chokidar; event semantics, initial scan, ignored paths and platform support differ. Native bindings can fail on unsupported platforms and require build/install handling.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/parcel-bundler/watcher#readme",
+        "https://github.com/paulmillr/chokidar#readme",
+        "https://registry.npmjs.org/%40parcel%2Fwatcher/latest",
+        "https://registry.npmjs.org/chokidar/latest",
+        "https://github.com/paulmillr/chokidar"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/chokidar/6.0.1",
+        "target": "https://registry.npmjs.org/%40parcel%2Fwatcher/2.6.0"
+      }
+    },
+    {
+      "id": "v7-npm-commander-npm-cac",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "commander",
+        "normalizedPkg": "commander",
+        "reviewedVersion": "15.1.0",
+        "supportedRange": ">=15.0.0 <16.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "cac",
+        "normalizedPkg": "cac",
+        "reviewedVersion": "7.1.1",
+        "supportedRange": ">=7.0.0 <8.0.0"
+      },
+      "category": "CLI parsing",
+      "sharedUseCase": "Building Node.js command-line interfaces with commands, options and help output.",
+      "migrationCaveat": "Not drop-in: Commander uses a fluent command API with extensive option/help conventions and Node >=22.12; CAC offers a smaller builder API with its own help/option parsing and requires Node >=20.19. Command registration, help formatting, action signatures and error handling differ.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/cacjs/cac#readme",
+        "https://github.com/tj/commander.js#readme",
+        "https://registry.npmjs.org/cac/latest",
+        "https://registry.npmjs.org/commander/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/commander/15.1.0",
+        "target": "https://registry.npmjs.org/cac/7.1.1"
+      }
+    },
+    {
+      "id": "v7-npm-commander-npm-sade",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "commander",
+        "normalizedPkg": "commander",
+        "reviewedVersion": "15.1.0",
+        "supportedRange": ">=15.0.0 <16.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "sade",
+        "normalizedPkg": "sade",
+        "reviewedVersion": "1.8.1",
+        "supportedRange": ">=1.8.0 <2.0.0"
+      },
+      "category": "CLI parsing",
+      "sharedUseCase": "Building Node.js command-line interfaces with subcommands and options.",
+      "migrationCaveat": "Not drop-in: Sade is a small command framework built on mri with limited option parsing, help customization, validation and TypeScript ergonomics compared with Commander. Review subcommands, option defaults, variadic arguments and error handling.",
+      "notDropIn": true,
+      "maintenance": "Candidate last published 2022-01-06; verify maintenance expectations.",
+      "sourceUrls": [
+        "https://github.com/lukeed/sade#readme",
+        "https://github.com/tj/commander.js#readme",
+        "https://registry.npmjs.org/sade/latest",
+        "https://registry.npmjs.org/commander/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/commander/15.1.0",
+        "target": "https://registry.npmjs.org/sade/1.8.1"
+      }
+    },
+    {
+      "id": "v7-npm-csv-parse-npm-papaparse",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "csv-parse",
+        "normalizedPkg": "csv-parse",
+        "reviewedVersion": "7.0.3",
+        "supportedRange": ">=7.0.0 <8.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "papaparse",
+        "normalizedPkg": "papaparse",
+        "reviewedVersion": "5.7.2",
+        "supportedRange": ">=5.7.0 <6.0.0"
+      },
+      "category": "CSV parsing",
+      "sharedUseCase": "Parsing delimited CSV data in JavaScript applications.",
+      "migrationCaveat": "Not drop-in: csv-parse supports Node streams and a parser API; PapaParse uses string/File/stream options in browser and Node with different option names, error shapes, streaming and dialect/quote behavior. Review encoding, header handling and large-file streaming.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://www.papaparse.com/docs",
+        "https://csv.js.org/parse/",
+        "https://registry.npmjs.org/papaparse/latest",
+        "https://www.papaparse.com/",
+        "https://registry.npmjs.org/csv-parse/latest",
+        "https://csv.js.org/parse"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/csv-parse/7.0.3",
+        "target": "https://registry.npmjs.org/papaparse/5.7.2"
+      }
+    },
+    {
+      "id": "v7-npm-date-fns-npm-dayjs",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "date-fns",
+        "normalizedPkg": "date-fns",
+        "reviewedVersion": "4.4.0",
+        "supportedRange": ">=4.0.0 <5.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "dayjs",
+        "normalizedPkg": "dayjs",
+        "reviewedVersion": "1.11.23",
+        "supportedRange": ">=1.11.0 <2.0.0"
+      },
+      "category": "Date handling",
+      "sharedUseCase": "Date formatting, parsing and arithmetic in JavaScript applications.",
+      "migrationCaveat": "Not drop-in: date-fns exposes tree-shakeable per-function pure helpers while Day.js exposes chainable objects. Imports, immutability assumptions, locale handling and timezone plugins require rewriting call sites; date-fns timezone support uses separate packages, Day.js uses plugins.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://date-fns.org/docs/Getting-Started",
+        "https://day.js.org/docs/en/display/format",
+        "https://registry.npmjs.org/dayjs/latest",
+        "https://day.js.org",
+        "https://registry.npmjs.org/date-fns/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/date-fns/4.4.0",
+        "target": "https://registry.npmjs.org/dayjs/1.11.23"
+      }
+    },
+    {
+      "id": "v7-npm-decimal-js-npm-big-js",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "decimal.js",
+        "normalizedPkg": "decimal.js",
+        "reviewedVersion": "10.6.0",
+        "supportedRange": ">=10.0.0 <11.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "big.js",
+        "normalizedPkg": "big.js",
+        "reviewedVersion": "7.0.1",
+        "supportedRange": ">=7.0.0 <8.0.0"
+      },
+      "category": "Decimal arithmetic",
+      "sharedUseCase": "Arbitrary-precision decimal arithmetic in JavaScript.",
+      "migrationCaveat": "Not drop-in: Big.js provides basic arbitrary-precision arithmetic with fewer functions and configuration options than decimal.js (no trigonometry, powers/roots variants, NaN/Infinity handling differences, exponent/range semantics). Review precision and rounding configuration.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/MikeMcl/big.js#readme",
+        "https://github.com/MikeMcl/decimal.js#readme",
+        "https://registry.npmjs.org/big.js/latest",
+        "https://registry.npmjs.org/decimal.js/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/decimal.js/10.6.0",
+        "target": "https://registry.npmjs.org/big.js/7.0.1"
+      }
+    },
+    {
+      "id": "v7-npm-eventemitter3-npm-mitt",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "eventemitter3",
+        "normalizedPkg": "eventemitter3",
+        "reviewedVersion": "5.0.4",
+        "supportedRange": ">=5.0.0 <6.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "mitt",
+        "normalizedPkg": "mitt",
+        "reviewedVersion": "3.0.1",
+        "supportedRange": ">=3.0.0 <4.0.0"
+      },
+      "category": "Event dispatch",
+      "sharedUseCase": "Lightweight event emitter for publish/subscribe dispatch in JavaScript.",
+      "migrationCaveat": "Not drop-in: Mitt has no once(), context binding, wildcard namespaces or EventEmitter3 event names/payload conventions. Listener removal and handler signatures differ; review all emit/on/once usage.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/developit/mitt#readme",
+        "https://github.com/primus/eventemitter3#readme",
+        "https://registry.npmjs.org/mitt/latest",
+        "https://github.com/developit/mitt",
+        "https://registry.npmjs.org/eventemitter3/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/eventemitter3/5.0.4",
+        "target": "https://registry.npmjs.org/mitt/3.0.1"
+      }
+    },
+    {
+      "id": "v7-npm-express-npm-polka",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "express",
+        "normalizedPkg": "express",
+        "reviewedVersion": "5.3.0",
+        "supportedRange": ">=5.0.0 <6.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "polka",
+        "normalizedPkg": "polka",
+        "reviewedVersion": "0.5.2",
+        "supportedRange": ">=0.5.0 <0.6.0"
+      },
+      "category": "Web framework",
+      "sharedUseCase": "Node.js HTTP server routing and middleware handling.",
+      "migrationCaveat": "Not drop-in: Polka is a minimal Express-inspired router without the Express middleware ecosystem, built-in error handling, routing features or TypeScript/runtime guarantees. Middleware signatures and error handling need rewrite and review.",
+      "notDropIn": true,
+      "maintenance": "Polka last published 2019-02-08; verify maintenance before adopting.",
+      "sourceUrls": [
+        "https://github.com/lukeed/polka#readme",
+        "https://expressjs.com/en/5x/api.html",
+        "https://registry.npmjs.org/polka/latest",
+        "https://registry.npmjs.org/express/latest",
+        "https://expressjs.com/"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/express/5.3.0",
+        "target": "https://registry.npmjs.org/polka/0.5.2"
+      }
+    },
+    {
+      "id": "v7-npm-fast-glob-npm-fdir",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "fast-glob",
+        "normalizedPkg": "fast-glob",
+        "reviewedVersion": "3.3.3",
+        "supportedRange": ">=3.3.0 <4.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "fdir",
+        "normalizedPkg": "fdir",
+        "reviewedVersion": "6.5.0",
+        "supportedRange": ">=6.0.0 <7.0.0"
+      },
+      "category": "Filesystem globbing",
+      "sharedUseCase": "Fast recursive directory traversal and file discovery in Node.js.",
+      "migrationCaveat": "Not drop-in: Fdir is a directory crawler that uses glob matchers via function/options and has different pattern-matching semantics and output paths than fast-glob. Review glob patterns, symlink handling, ignore rules and errors.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/thecodrr/fdir#readme",
+        "https://github.com/mrmlnc/fast-glob#readme",
+        "https://registry.npmjs.org/fdir/latest",
+        "https://registry.npmjs.org/fast-glob/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/fast-glob/3.3.3",
+        "target": "https://registry.npmjs.org/fdir/6.5.0"
+      }
+    },
+    {
+      "id": "v7-npm-fastify-npm-hono",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "fastify",
+        "normalizedPkg": "fastify",
+        "reviewedVersion": "5.12.10",
+        "supportedRange": ">=5.0.0 <6.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "hono",
+        "normalizedPkg": "hono",
+        "reviewedVersion": "5.0.3",
+        "supportedRange": ">=5.0.0 <6.0.0"
+      },
+      "category": "Web framework",
+      "sharedUseCase": "HTTP routing, middleware/hooks and JSON APIs for web servers.",
+      "migrationCaveat": "Not drop-in: Fastify is a Node.js framework with plugins, schema serialization/validation, lifecycle hooks and its own request/reply objects, while Hono targets Web-standard Request/Response and uses different middleware, validation and adapter patterns. Plugins and schemas must be translated.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://hono.dev/docs/",
+        "https://fastify.dev/docs/latest/",
+        "https://registry.npmjs.org/hono/latest",
+        "https://hono.dev",
+        "https://registry.npmjs.org/fastify/latest",
+        "https://fastify.dev/"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/fastify/5.12.10",
+        "target": "https://registry.npmjs.org/hono/5.0.3"
+      }
+    },
+    {
+      "id": "v7-npm-fs-extra-npm-graceful-fs",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "fs-extra",
+        "normalizedPkg": "fs-extra",
+        "reviewedVersion": "11.4.1",
+        "supportedRange": ">=11.0.0 <12.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "graceful-fs",
+        "normalizedPkg": "graceful-fs",
+        "reviewedVersion": "4.2.12",
+        "supportedRange": ">=4.2.0 <5.0.0"
+      },
+      "category": "Filesystem utilities",
+      "sharedUseCase": "Reliable filesystem operations in Node.js applications.",
+      "migrationCaveat": "Not drop-in: graceful-fs is a drop-in replacement for core fs designed to handle EMFILE and queueing; it does not provide fs-extra's convenience methods (copy, move, remove, ensureDir, json helpers, mkdirp). Rewrite extra method calls using core fs/promises or other helpers.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/isaacs/node-graceful-fs#readme",
+        "https://github.com/jprichardson/node-fs-extra",
+        "https://registry.npmjs.org/graceful-fs/latest",
+        "https://registry.npmjs.org/fs-extra/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/fs-extra/11.4.1",
+        "target": "https://registry.npmjs.org/graceful-fs/4.2.12"
+      }
+    },
+    {
+      "id": "v7-npm-got-npm-ky",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "got",
+        "normalizedPkg": "got",
+        "reviewedVersion": "16.3.2",
+        "supportedRange": ">=16.0.0 <17.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "ky",
+        "normalizedPkg": "ky",
+        "reviewedVersion": "2.3.0",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "category": "HTTP client",
+      "sharedUseCase": "Promise-based HTTP client for Node.js and browser runtimes with retries and hooks.",
+      "migrationCaveat": "Not drop-in: Got is Node.js-only with streams, pagination, cookies and a large option set, while Ky is built on Fetch, supports browser/Node/Deno/Bun, and uses hooks instead of Got events/streams. Retry, redirect, agent, timeout and error semantics differ.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/sindresorhus/ky#readme",
+        "https://github.com/sindresorhus/got#readme",
+        "https://registry.npmjs.org/ky/latest",
+        "https://registry.npmjs.org/got/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/got/16.3.2",
+        "target": "https://registry.npmjs.org/ky/2.3.0"
+      }
+    },
+    {
+      "id": "v7-npm-highlight-js-npm-prismjs",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "highlight.js",
+        "normalizedPkg": "highlight.js",
+        "reviewedVersion": "11.13.0",
+        "supportedRange": ">=11.0.0 <12.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "prismjs",
+        "normalizedPkg": "prismjs",
+        "reviewedVersion": "1.30.0",
+        "supportedRange": ">=1.30.0 <2.0.0"
+      },
+      "category": "Syntax highlighting",
+      "sharedUseCase": "Syntax highlighting source code in web and Node.js applications.",
+      "migrationCaveat": "Not drop-in: Highlight.js provides automatic language detection and its own language/theme registration, while PrismJS commonly requires manual language/components/theme loading and has different grammar/plugin APIs. Review language coverage and bundling strategy.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/PrismJS/prism#readme",
+        "https://highlightjs.org/",
+        "https://registry.npmjs.org/prismjs/latest",
+        "https://registry.npmjs.org/highlight.js/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/highlight.js/11.13.0",
+        "target": "https://registry.npmjs.org/prismjs/1.30.0"
+      }
+    },
+    {
+      "id": "v7-npm-inquirer-npm-clack-prompts",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "inquirer",
+        "normalizedPkg": "inquirer",
+        "reviewedVersion": "16.0.1",
+        "supportedRange": ">=16.0.0 <17.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "@clack/prompts",
+        "normalizedPkg": "@clack/prompts",
+        "reviewedVersion": "1.9.0",
+        "supportedRange": ">=1.9.0 <2.0.0"
+      },
+      "category": "CLI prompts",
+      "sharedUseCase": "Interactive command-line prompts for input, selection and confirmation.",
+      "migrationCaveat": "Not drop-in: Clack prompts use grouped flow/intro/outro APIs and different prompt functions/results than Inquirer. Cancellation, keyboard behavior, validation, styling and prompt types need rewriting; both require Node >=20.12.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/bombshell-dev/clack#readme",
+        "https://github.com/SBoudrias/Inquirer.js",
+        "https://registry.npmjs.org/%40clack%2Fprompts/latest",
+        "https://github.com/bombshell-dev/clack/tree/main/packages/prompts#readme",
+        "https://registry.npmjs.org/inquirer/latest",
+        "https://github.com/SBoudrias/Inquirer.js/blob/HEAD/packages/inquirer/README.md"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/inquirer/16.0.1",
+        "target": "https://registry.npmjs.org/%40clack%2Fprompts/1.9.0"
+      }
+    },
+    {
+      "id": "v7-npm-joi-npm-valibot",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "joi",
+        "normalizedPkg": "joi",
+        "reviewedVersion": "18.3.2",
+        "supportedRange": ">=18.0.0 <19.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "valibot",
+        "normalizedPkg": "valibot",
+        "reviewedVersion": "1.6.0",
+        "supportedRange": ">=1.0.0 <2.0.0"
+      },
+      "category": "Schema validation",
+      "sharedUseCase": "Runtime object/schema validation and coercion for JavaScript and TypeScript applications.",
+      "migrationCaveat": "Not drop-in: Joi uses a fluent chainable schema API and coercion-first defaults, while Valibot uses modular pipeline functions with tree-shakeable imports and explicit transforms. Coercion, error formatting, async refinements and default handling differ.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://valibot.dev/guides/introduction/",
+        "https://joi.dev/api/",
+        "https://registry.npmjs.org/valibot/latest",
+        "https://valibot.dev",
+        "https://registry.npmjs.org/joi/latest",
+        "https://github.com/hapijs/joi#readme"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/joi/18.3.2",
+        "target": "https://registry.npmjs.org/valibot/1.6.0"
+      }
+    },
+    {
+      "id": "v7-npm-jsdom-npm-linkedom",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "jsdom",
+        "normalizedPkg": "jsdom",
+        "reviewedVersion": "31.3.0",
+        "supportedRange": ">=31.0.0 <32.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "linkedom",
+        "normalizedPkg": "linkedom",
+        "reviewedVersion": "0.18.15",
+        "supportedRange": ">=0.18.0 <0.19.0"
+      },
+      "category": "DOM emulation",
+      "sharedUseCase": "Server-side DOM parsing and traversal in Node.js for tests and scraping.",
+      "migrationCaveat": "Not drop-in: Linkedom implements a lighter DOM subset and does not provide JSDOM's browser simulation (layout, scripts, navigation, full Web APIs and event model). Review APIs, CSS selector support and test assumptions.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/WebReflection/linkedom#readme",
+        "https://github.com/jsdom/jsdom#readme",
+        "https://registry.npmjs.org/linkedom/latest",
+        "https://registry.npmjs.org/jsdom/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/jsdom/31.3.0",
+        "target": "https://registry.npmjs.org/linkedom/0.18.15"
+      }
+    },
+    {
+      "id": "v7-npm-koa-npm-hono",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "koa",
+        "normalizedPkg": "koa",
+        "reviewedVersion": "3.3.1",
+        "supportedRange": ">=3.0.0 <4.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "hono",
+        "normalizedPkg": "hono",
+        "reviewedVersion": "5.0.3",
+        "supportedRange": ">=5.0.0 <6.0.0"
+      },
+      "category": "Web framework",
+      "sharedUseCase": "HTTP routing and middleware for Node.js/web-standard server applications.",
+      "migrationCaveat": "Not drop-in: Koa uses an async middleware cascade and a Node request/response context, while Hono uses Fetch API Request/Response, Web-standard middleware and multi-runtime adapters. Context methods, route matching and middleware ordering differ; Koa routing itself requires a separate router package.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://hono.dev/docs/",
+        "https://koajs.com/",
+        "https://registry.npmjs.org/hono/latest",
+        "https://hono.dev",
+        "https://registry.npmjs.org/koa/latest",
+        "https://koajs.com"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/koa/3.3.1",
+        "target": "https://registry.npmjs.org/hono/5.0.3"
+      }
+    },
+    {
+      "id": "v7-npm-lodash-npm-radash",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "lodash",
+        "normalizedPkg": "lodash",
+        "reviewedVersion": "4.18.1",
+        "supportedRange": ">=4.0.0 <5.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "radash",
+        "normalizedPkg": "radash",
+        "reviewedVersion": "12.1.1",
+        "supportedRange": ">=12.0.0 <13.0.0"
+      },
+      "category": "Utility library",
+      "sharedUseCase": "General-purpose JavaScript utility functions for objects, arrays, strings and async helpers.",
+      "migrationCaveat": "Not drop-in: Radash is not API-compatible with Lodash. Function names, argument order, edge-case behavior, equality and collection semantics differ; no blanket API compatibility is promised. Review every imported helper.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/rayepps/radash#readme",
+        "https://lodash.com/docs/",
+        "https://registry.npmjs.org/radash/latest",
+        "https://registry.npmjs.org/lodash/latest",
+        "https://lodash.com/"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/lodash/4.18.1",
+        "target": "https://registry.npmjs.org/radash/12.1.1"
+      }
+    },
+    {
+      "id": "v7-npm-luxon-npm-dayjs",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "luxon",
+        "normalizedPkg": "luxon",
+        "reviewedVersion": "3.7.2",
+        "supportedRange": ">=3.0.0 <4.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "dayjs",
+        "normalizedPkg": "dayjs",
+        "reviewedVersion": "1.11.23",
+        "supportedRange": ">=1.11.0 <2.0.0"
+      },
+      "category": "Date handling",
+      "sharedUseCase": "Date parsing, formatting, arithmetic and timezone-aware handling in JavaScript.",
+      "migrationCaveat": "Not drop-in: Luxon uses immutable DateTime/Interval/Duration objects backed by Intl with first-class IANA zones, while Day.js uses mutable chainable objects with timezone, duration and locale behavior supplied by plugins. Timezone and locale semantics differ and need verification.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://moment.github.io/luxon/#/tour",
+        "https://day.js.org/docs/en/plugin/timezone",
+        "https://registry.npmjs.org/dayjs/latest",
+        "https://day.js.org",
+        "https://registry.npmjs.org/luxon/latest",
+        "https://github.com/moment/luxon#readme"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/luxon/3.7.2",
+        "target": "https://registry.npmjs.org/dayjs/1.11.23"
+      }
+    },
+    {
+      "id": "v7-npm-markdown-it-npm-marked",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "markdown-it",
+        "normalizedPkg": "markdown-it",
+        "reviewedVersion": "15.1.1",
+        "supportedRange": ">=15.0.0 <16.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "marked",
+        "normalizedPkg": "marked",
+        "reviewedVersion": "18.4.2",
+        "supportedRange": ">=18.0.0 <19.0.0"
+      },
+      "category": "Markdown",
+      "sharedUseCase": "Converting Markdown text to HTML in JavaScript applications.",
+      "migrationCaveat": "Not drop-in: Markdown-It has a plugin/renderer-rule API and many plugins; Marked has its own tokenizer/renderer extension model and different output options. Plugin behavior, sanitization, heading IDs and CommonMark/GFM edge cases need review.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://marked.js.org/using_advanced",
+        "https://github.com/markdown-it/markdown-it#readme",
+        "https://registry.npmjs.org/marked/latest",
+        "https://marked.js.org",
+        "https://registry.npmjs.org/markdown-it/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/markdown-it/15.1.1",
+        "target": "https://registry.npmjs.org/marked/18.4.2"
+      }
+    },
+    {
+      "id": "v7-npm-marked-npm-micromark",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "marked",
+        "normalizedPkg": "marked",
+        "reviewedVersion": "18.4.2",
+        "supportedRange": ">=18.0.0 <19.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "micromark",
+        "normalizedPkg": "micromark",
+        "reviewedVersion": "4.0.3",
+        "supportedRange": ">=4.0.0 <5.0.0"
+      },
+      "category": "Markdown",
+      "sharedUseCase": "Parsing Markdown documents in JavaScript.",
+      "migrationCaveat": "Not drop-in: Marked produces HTML (with configurable tokenizer/renderer) while Micromark is a low-level CommonMark tokenizer producing event/token streams with 18 direct dependencies. Extension syntax, sanitization, output rendering and API need rewrite/verification.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/micromark/micromark#readme",
+        "https://marked.js.org/",
+        "https://registry.npmjs.org/micromark/latest",
+        "https://github.com/micromark/micromark/tree/main#readme",
+        "https://registry.npmjs.org/marked/latest",
+        "https://marked.js.org"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/marked/18.4.2",
+        "target": "https://registry.npmjs.org/micromark/4.0.3"
+      }
+    },
+    {
+      "id": "v7-npm-mathjs-npm-decimal-js",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "mathjs",
+        "normalizedPkg": "mathjs",
+        "reviewedVersion": "15.3.0",
+        "supportedRange": ">=15.0.0 <16.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "decimal.js",
+        "normalizedPkg": "decimal.js",
+        "reviewedVersion": "10.6.0",
+        "supportedRange": ">=10.0.0 <11.0.0"
+      },
+      "category": "Decimal arithmetic",
+      "sharedUseCase": "High-precision numeric/decimal arithmetic in JavaScript applications.",
+      "migrationCaveat": "Not drop-in: math.js is a large math library with expression parser, matrices, units, complex numbers and functions; decimal.js provides only arbitrary-precision decimal numbers and arithmetic. Expression parsing, units, matrices and function evaluation must be removed or replaced separately.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://mathjs.org/docs/index.html",
+        "https://github.com/MikeMcl/decimal.js#readme",
+        "https://registry.npmjs.org/decimal.js/latest",
+        "https://registry.npmjs.org/mathjs/latest",
+        "https://mathjs.org"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/mathjs/15.3.0",
+        "target": "https://registry.npmjs.org/decimal.js/10.6.0"
+      }
+    },
+    {
+      "id": "v7-npm-mobx-npm-valtio",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "mobx",
+        "normalizedPkg": "mobx",
+        "reviewedVersion": "7.1.8",
+        "supportedRange": ">=7.0.0 <8.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "valtio",
+        "normalizedPkg": "valtio",
+        "reviewedVersion": "2.3.2",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "category": "Reactive state",
+      "sharedUseCase": "Reactive client-side state management using observable/mutable state updates.",
+      "migrationCaveat": "Not drop-in: MobX uses observable decorators, computed values, reactions and actions, while Valtio uses proxy-based snapshots and subscription/useSnapshot hooks. Tracking semantics, derived state, class stores and React integration differ.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/pmndrs/valtio#readme",
+        "https://mobx.js.org/README.html",
+        "https://registry.npmjs.org/valtio/latest",
+        "https://github.com/pmndrs/valtio",
+        "https://registry.npmjs.org/mobx/latest",
+        "https://mobx.js.org/"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/mobx/7.1.8",
+        "target": "https://registry.npmjs.org/valtio/2.3.2"
+      }
+    },
+    {
+      "id": "v7-npm-moment-npm-dayjs",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "moment",
+        "normalizedPkg": "moment",
+        "reviewedVersion": "2.31.0",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "dayjs",
+        "normalizedPkg": "dayjs",
+        "reviewedVersion": "1.11.23",
+        "supportedRange": ">=1.11.0 <2.0.0"
+      },
+      "category": "Date handling",
+      "sharedUseCase": "Parsing, formatting and manipulating dates with a mutable/chainable JavaScript date API.",
+      "migrationCaveat": "Not drop-in: Day.js has a chainable API similar to Moment but requires plugins for timezones, durations, locales and other features; plugin setup, locale loading, parsing strictness and edge cases differ. Review every Moment API and plugin before switching.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://day.js.org/docs/en/plugin/plugin",
+        "https://momentjs.com/docs/",
+        "https://registry.npmjs.org/dayjs/latest",
+        "https://day.js.org",
+        "https://registry.npmjs.org/moment/latest",
+        "https://momentjs.com"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/moment/2.31.0",
+        "target": "https://registry.npmjs.org/dayjs/1.11.23"
+      }
+    },
+    {
+      "id": "v7-npm-ora-npm-yocto-spinner",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "ora",
+        "normalizedPkg": "ora",
+        "reviewedVersion": "10.0.0",
+        "supportedRange": ">=10.0.0 <11.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "yocto-spinner",
+        "normalizedPkg": "yocto-spinner",
+        "reviewedVersion": "1.2.2",
+        "supportedRange": ">=1.0.0 <2.0.0"
+      },
+      "category": "CLI spinner",
+      "sharedUseCase": "Displaying terminal spinners while command-line tasks run.",
+      "migrationCaveat": "Not drop-in: Yocto-spinner has a smaller API and fewer spinner options than Ora; stream handling, prefix/text updates, persistence and interruption behavior differ. Review non-TTY output and cleanup on errors.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/sindresorhus/yocto-spinner#readme",
+        "https://github.com/sindresorhus/ora#readme",
+        "https://registry.npmjs.org/yocto-spinner/latest",
+        "https://registry.npmjs.org/ora/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/ora/10.0.0",
+        "target": "https://registry.npmjs.org/yocto-spinner/1.2.2"
+      }
+    },
+    {
+      "id": "v7-npm-pino-npm-loglevel",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "pino",
+        "normalizedPkg": "pino",
+        "reviewedVersion": "10.4.0",
+        "supportedRange": ">=10.0.0 <11.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "loglevel",
+        "normalizedPkg": "loglevel",
+        "reviewedVersion": "1.9.2",
+        "supportedRange": ">=1.9.0 <2.0.0"
+      },
+      "category": "Logging",
+      "sharedUseCase": "Leveled JavaScript application logging in Node.js and browsers.",
+      "migrationCaveat": "Not drop-in: Loglevel provides simple leveled console logging only. It lacks Pino's structured JSON pipeline, serializers, redaction, transport workers and child logger semantics; use only when basic level filtering is sufficient.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/pimterry/loglevel#readme",
+        "https://getpino.io/#/docs/api",
+        "https://registry.npmjs.org/loglevel/latest",
+        "https://github.com/pimterry/loglevel",
+        "https://registry.npmjs.org/pino/latest",
+        "https://getpino.io"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/pino/10.4.0",
+        "target": "https://registry.npmjs.org/loglevel/1.9.2"
+      }
+    },
+    {
+      "id": "v7-npm-playwright-npm-playwright-core",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "playwright",
+        "normalizedPkg": "playwright",
+        "reviewedVersion": "1.66.1",
+        "supportedRange": ">=1.66.0 <1.67.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "playwright-core",
+        "normalizedPkg": "playwright-core",
+        "reviewedVersion": "1.66.1",
+        "supportedRange": ">=1.66.0 <1.67.0"
+      },
+      "category": "Browser automation",
+      "sharedUseCase": "Browser automation and testing across Chromium, Firefox and WebKit.",
+      "migrationCaveat": "Not drop-in: playwright-core omits browser downloads/management and the Playwright CLI wrapper; browsers must be installed and managed separately. API surface matches the same release line but deployment and browser provisioning differ.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://playwright.dev/docs/library",
+        "https://playwright.dev/docs/browsers",
+        "https://registry.npmjs.org/playwright-core/latest",
+        "https://playwright.dev",
+        "https://registry.npmjs.org/playwright/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/playwright/1.66.1",
+        "target": "https://registry.npmjs.org/playwright-core/1.66.1"
+      }
+    },
+    {
+      "id": "v7-npm-puppeteer-npm-puppeteer-core",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "puppeteer",
+        "normalizedPkg": "puppeteer",
+        "reviewedVersion": "26.3.0",
+        "supportedRange": ">=26.0.0 <27.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "puppeteer-core",
+        "normalizedPkg": "puppeteer-core",
+        "reviewedVersion": "26.3.0",
+        "supportedRange": ">=26.0.0 <27.0.0"
+      },
+      "category": "Browser automation",
+      "sharedUseCase": "Controlling browsers via Chrome DevTools Protocol for automation and testing.",
+      "migrationCaveat": "Not drop-in: puppeteer-core does not download or bundle a browser and does not run Puppeteer's install script; you must supply an executablePath/launch configuration and manage browser binaries yourself. API otherwise matches the same release line.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://pptr.dev/guides/what-is-puppeteer",
+        "https://pptr.dev/guides/installation",
+        "https://registry.npmjs.org/puppeteer-core/latest",
+        "https://github.com/puppeteer/puppeteer/tree/main#readme",
+        "https://registry.npmjs.org/puppeteer/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/puppeteer/26.3.0",
+        "target": "https://registry.npmjs.org/puppeteer-core/26.3.0"
+      }
+    },
+    {
+      "id": "v7-npm-ramda-npm-remeda",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "ramda",
+        "normalizedPkg": "ramda",
+        "reviewedVersion": "0.32.0",
+        "supportedRange": ">=0.32.0 <1.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "remeda",
+        "normalizedPkg": "remeda",
+        "reviewedVersion": "2.62.4",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "category": "Utility library",
+      "sharedUseCase": "Functional programming helpers for immutable data transformation in JavaScript and TypeScript.",
+      "migrationCaveat": "Not drop-in: Remeda is data-first/data-last pipe-oriented functional helpers with TypeScript-first typing, while Ramda emphasizes curried functions with its own placeholder/auto-curry model. Currying, argument order, equality and lens semantics differ.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://remedajs.com/docs/",
+        "https://ramdajs.com/docs/",
+        "https://registry.npmjs.org/remeda/latest",
+        "https://remedajs.com/",
+        "https://registry.npmjs.org/ramda/latest",
+        "https://ramdajs.com/"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/ramda/0.32.0",
+        "target": "https://registry.npmjs.org/remeda/2.62.4"
+      }
+    },
+    {
+      "id": "v7-npm-react-npm-preact",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "react",
+        "normalizedPkg": "react",
+        "reviewedVersion": "19.3.1",
+        "supportedRange": ">=19.0.0 <20.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "preact",
+        "normalizedPkg": "preact",
+        "reviewedVersion": "11.3.0",
+        "supportedRange": ">=11.0.0 <12.0.0"
+      },
+      "category": "Component rendering",
+      "sharedUseCase": "Declarative component rendering and hooks for browser user interfaces.",
+      "migrationCaveat": "Not drop-in: Preact is a smaller React-compatible renderer but requires a compatibility layer for many React APIs and has differences in React 19 features, event handling, hydration, portals and ecosystem libraries. Rewrite/verify compatibility before switching.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://preactjs.com/guide/v10/getting-started",
+        "https://react.dev/",
+        "https://registry.npmjs.org/preact/latest",
+        "https://preactjs.com",
+        "https://registry.npmjs.org/react/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/react/19.3.1",
+        "target": "https://registry.npmjs.org/preact/11.3.0"
+      }
+    },
+    {
+      "id": "v7-npm-recharts-npm-uplot",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "recharts",
+        "normalizedPkg": "recharts",
+        "reviewedVersion": "3.11.3",
+        "supportedRange": ">=3.0.0 <4.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "uplot",
+        "normalizedPkg": "uplot",
+        "reviewedVersion": "1.6.32",
+        "supportedRange": ">=1.6.0 <2.0.0"
+      },
+      "category": "Charting",
+      "sharedUseCase": "Rendering charts for time-series and data visualization in web applications.",
+      "migrationCaveat": "Not drop-in and narrow subset: Recharts provides declarative React chart components for many chart types; uPlot is a fast canvas time-series/series chart library that is not React-specific and requires custom React integration. Bar/pie/radar charts, animations, tooltips and responsive component APIs must be rebuilt; review time-axis behavior.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/leeoniya/uPlot#readme",
+        "https://recharts.org/",
+        "https://registry.npmjs.org/uplot/latest",
+        "https://registry.npmjs.org/recharts/latest",
+        "https://github.com/recharts/recharts"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/recharts/3.11.3",
+        "target": "https://registry.npmjs.org/uplot/1.6.32"
+      }
+    },
+    {
+      "id": "v7-npm-redux-npm-zustand",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "redux",
+        "normalizedPkg": "redux",
+        "reviewedVersion": "5.0.1",
+        "supportedRange": ">=5.0.0 <6.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "zustand",
+        "normalizedPkg": "zustand",
+        "reviewedVersion": "5.1.0",
+        "supportedRange": ">=5.0.0 <6.0.0"
+      },
+      "category": "Client state",
+      "sharedUseCase": "Client-side application state management in JavaScript/TypeScript apps.",
+      "migrationCaveat": "Not drop-in: Redux uses actions/reducers/stores and middleware bindings, while Zustand exposes hook-based stores with selector subscriptions. State updates, devtools/middleware integration and React bindings need rewriting; server/multi-store patterns differ.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://zustand.docs.pmnd.rs/",
+        "https://redux.js.org/",
+        "https://registry.npmjs.org/zustand/latest",
+        "https://github.com/pmndrs/zustand",
+        "https://registry.npmjs.org/redux/latest",
+        "http://redux.js.org"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/redux/5.0.1",
+        "target": "https://registry.npmjs.org/zustand/5.1.0"
+      }
+    },
+    {
+      "id": "v7-npm-rollup-npm-esbuild",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "rollup",
+        "normalizedPkg": "rollup",
+        "reviewedVersion": "5.1.0",
+        "supportedRange": ">=5.0.0 <6.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "esbuild",
+        "normalizedPkg": "esbuild",
+        "reviewedVersion": "0.28.2",
+        "supportedRange": ">=0.28.0 <0.29.0"
+      },
+      "category": "Bundler",
+      "sharedUseCase": "Bundling JavaScript/TypeScript modules into optimized outputs.",
+      "migrationCaveat": "Not drop-in: esbuild uses a different plugin/output model than Rollup, with no full Rollup plugin compatibility, different tree-shaking/chunking and minification behavior. Native platform binaries and optional dependencies require review.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://esbuild.github.io/",
+        "https://rollupjs.org/",
+        "https://registry.npmjs.org/esbuild/latest",
+        "https://github.com/evanw/esbuild#readme",
+        "https://registry.npmjs.org/rollup/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/rollup/5.1.0",
+        "target": "https://registry.npmjs.org/esbuild/0.28.2"
+      }
+    },
+    {
+      "id": "v7-npm-semver-npm-compare-versions",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "semver",
+        "normalizedPkg": "semver",
+        "reviewedVersion": "7.8.6",
+        "supportedRange": ">=7.0.0 <8.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "compare-versions",
+        "normalizedPkg": "compare-versions",
+        "reviewedVersion": "6.1.1",
+        "supportedRange": ">=6.0.0 <7.0.0"
+      },
+      "category": "Version comparison",
+      "sharedUseCase": "Comparing and validating semantic version strings in JavaScript applications.",
+      "migrationCaveat": "Not drop-in: compare-versions focuses on comparisons/validation and has a different range/satisfies, loose-mode and prerelease behavior than node-semver. Review range expressions, coercion, sorting and prerelease semantics.",
+      "notDropIn": true,
+      "maintenance": "Candidate last published 2024-07-13; verify maintenance expectations.",
+      "sourceUrls": [
+        "https://github.com/omichelsen/compare-versions#readme",
+        "https://github.com/npm/node-semver#readme",
+        "https://registry.npmjs.org/compare-versions/latest",
+        "https://registry.npmjs.org/semver/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/semver/7.8.6",
+        "target": "https://registry.npmjs.org/compare-versions/6.1.1"
+      }
+    },
+    {
+      "id": "v7-npm-sharp-npm-jpeg-js",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "sharp",
+        "normalizedPkg": "sharp",
+        "reviewedVersion": "0.35.6",
+        "supportedRange": ">=0.35.0 <0.36.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "jpeg-js",
+        "normalizedPkg": "jpeg-js",
+        "reviewedVersion": "0.4.4",
+        "supportedRange": ">=0.4.0 <0.5.0"
+      },
+      "category": "Image processing",
+      "sharedUseCase": "Decoding and encoding JPEG image data in Node.js.",
+      "migrationCaveat": "Not drop-in and narrow subset: jpeg-js only decodes/encodes JPEG in pure JavaScript. It does not provide Sharp's resizing, rotation, format conversion, metadata editing, WebP/AVIF/PNG/TIFF support, libvips native binaries or performance characteristics; memory usage is significantly higher for large images.",
+      "notDropIn": true,
+      "maintenance": "Candidate last published 2022-06-07; verify maintenance expectations.",
+      "sourceUrls": [
+        "https://github.com/eugeneware/jpeg-js#readme",
+        "https://sharp.pixelplumbing.com/",
+        "https://registry.npmjs.org/jpeg-js/latest",
+        "https://registry.npmjs.org/sharp/latest",
+        "https://sharp.pixelplumbing.com"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/sharp/0.35.6",
+        "target": "https://registry.npmjs.org/jpeg-js/0.4.4"
+      }
+    },
+    {
+      "id": "v7-npm-three-npm-ogl",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "three",
+        "normalizedPkg": "three",
+        "reviewedVersion": "0.187.0",
+        "supportedRange": ">=0.187.0 <0.188.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "ogl",
+        "normalizedPkg": "ogl",
+        "reviewedVersion": "1.0.11",
+        "supportedRange": ">=1.0.0 <2.0.0"
+      },
+      "category": "WebGL rendering",
+      "sharedUseCase": "WebGL 3D rendering in browser applications.",
+      "migrationCaveat": "Not drop-in: OGL is a minimal WebGL library with a different scene graph, material/shader and loader API; Three.js features (materials, loaders, postprocessing, controls, math utilities and examples) are largely absent. Expect significant scene code rewrite.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/oframe/ogl#readme",
+        "https://threejs.org/docs/",
+        "https://registry.npmjs.org/ogl/latest",
+        "https://registry.npmjs.org/three/latest",
+        "https://threejs.org/"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/three/0.187.0",
+        "target": "https://registry.npmjs.org/ogl/1.0.11"
+      }
+    },
+    {
+      "id": "v7-npm-uuid-npm-nanoid",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "uuid",
+        "normalizedPkg": "uuid",
+        "reviewedVersion": "14.0.3",
+        "supportedRange": ">=14.0.0 <15.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "nanoid",
+        "normalizedPkg": "nanoid",
+        "reviewedVersion": "6.0.2",
+        "supportedRange": ">=6.0.0 <7.0.0"
+      },
+      "category": "Unique IDs",
+      "sharedUseCase": "Generating unique identifiers for application records and transport messages.",
+      "migrationCaveat": "Not drop-in: Nanoid generates opaque collision-resistant IDs (default 21 URL-safe characters) and does not produce RFC 4122 UUID format, UUID validation/parsing or versioned UUID semantics. Use only where an opaque identifier is acceptable; Nanoid 6 requires Node ^22 || ^24 || >=26.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/ai/nanoid#readme",
+        "https://github.com/uuidjs/uuid#readme",
+        "https://registry.npmjs.org/nanoid/latest",
+        "https://registry.npmjs.org/uuid/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/uuid/14.0.3",
+        "target": "https://registry.npmjs.org/nanoid/6.0.2"
+      }
+    },
+    {
+      "id": "v7-npm-webpack-npm-esbuild",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "webpack",
+        "normalizedPkg": "webpack",
+        "reviewedVersion": "5.114.1",
+        "supportedRange": ">=5.0.0 <6.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "esbuild",
+        "normalizedPkg": "esbuild",
+        "reviewedVersion": "0.28.2",
+        "supportedRange": ">=0.28.0 <0.29.0"
+      },
+      "category": "Bundler",
+      "sharedUseCase": "Bundling JavaScript/TypeScript modules for web and Node.js targets.",
+      "migrationCaveat": "Not drop-in: esbuild is a fast Go-based bundler/minifier with a different plugin API and limited webpack loader/plugin compatibility; code splitting, loaders, HTML/asset pipelines, native platform binaries and optional dependencies need review. Output semantics differ.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://esbuild.github.io/",
+        "https://webpack.js.org/",
+        "https://registry.npmjs.org/esbuild/latest",
+        "https://github.com/evanw/esbuild#readme",
+        "https://registry.npmjs.org/webpack/latest",
+        "https://github.com/webpack/webpack"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/webpack/5.114.1",
+        "target": "https://registry.npmjs.org/esbuild/0.28.2"
+      }
+    },
+    {
+      "id": "v7-npm-winston-npm-consola",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "winston",
+        "normalizedPkg": "winston",
+        "reviewedVersion": "3.19.0",
+        "supportedRange": ">=3.0.0 <4.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "consola",
+        "normalizedPkg": "consola",
+        "reviewedVersion": "3.4.2",
+        "supportedRange": ">=3.0.0 <4.0.0"
+      },
+      "category": "Logging",
+      "sharedUseCase": "Application logging with levels and formatted output in Node.js and browsers.",
+      "migrationCaveat": "Not drop-in: Consola is a console-compatible logger with reporters/prompt integration and a much smaller transport/format surface than Winston. File/HTTP transports, transports ecosystem and log formatting need replacement or custom reporters.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/unjs/consola#readme",
+        "https://github.com/winstonjs/winston#readme",
+        "https://registry.npmjs.org/consola/latest",
+        "https://registry.npmjs.org/winston/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/winston/3.19.0",
+        "target": "https://registry.npmjs.org/consola/3.4.2"
+      }
+    },
+    {
+      "id": "v7-npm-winston-npm-pino",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "winston",
+        "normalizedPkg": "winston",
+        "reviewedVersion": "3.19.0",
+        "supportedRange": ">=3.0.0 <4.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "pino",
+        "normalizedPkg": "pino",
+        "reviewedVersion": "10.4.0",
+        "supportedRange": ">=10.0.0 <11.0.0"
+      },
+      "category": "Logging",
+      "sharedUseCase": "Structured application logging in Node.js services.",
+      "migrationCaveat": "Not drop-in: Winston uses transports/format streams and mutable logger configuration, while Pino writes newline-delimited JSON and uses transport workers/streams with different redaction, serialization and formatting behavior. Custom transports and formats need rewriting.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://getpino.io/#/docs/api",
+        "https://github.com/winstonjs/winston#readme",
+        "https://registry.npmjs.org/pino/latest",
+        "https://getpino.io",
+        "https://registry.npmjs.org/winston/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/winston/3.19.0",
+        "target": "https://registry.npmjs.org/pino/10.4.0"
+      }
+    },
+    {
+      "id": "v7-npm-yaml-npm-js-yaml",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "yaml",
+        "normalizedPkg": "yaml",
+        "reviewedVersion": "2.9.1",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "js-yaml",
+        "normalizedPkg": "js-yaml",
+        "reviewedVersion": "5.6.1",
+        "supportedRange": ">=5.0.0 <6.0.0"
+      },
+      "category": "YAML parsing",
+      "sharedUseCase": "Parsing and serializing YAML documents in JavaScript applications.",
+      "migrationCaveat": "Not drop-in: yaml (eemeli) defaults to YAML 1.2, preserves comments with its document API and supports schema customization; js-yaml uses different load/dump APIs, schema handling and default type resolution. Comment preservation, anchors/aliases, duplicate keys and unsafe load defaults need review.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/nodeca/js-yaml#readme",
+        "https://eemeli.org/yaml/",
+        "https://registry.npmjs.org/js-yaml/latest",
+        "https://registry.npmjs.org/yaml/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/yaml/2.9.1",
+        "target": "https://registry.npmjs.org/js-yaml/5.6.1"
+      }
+    },
+    {
+      "id": "v7-npm-yargs-npm-arg",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "yargs",
+        "normalizedPkg": "yargs",
+        "reviewedVersion": "18.2.1",
+        "supportedRange": ">=18.0.0 <19.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "arg",
+        "normalizedPkg": "arg",
+        "reviewedVersion": "5.0.2",
+        "supportedRange": ">=5.0.0 <6.0.0"
+      },
+      "category": "CLI parsing",
+      "sharedUseCase": "Parsing command-line flags and arguments in Node.js scripts.",
+      "migrationCaveat": "Not drop-in: Arg parses flags with a small schema API and provides no command framework, generated help, validation or configuration loading. Supply help and validation separately and rewrite option definitions.",
+      "notDropIn": true,
+      "maintenance": "Candidate last published 2022-06-05; verify maintenance expectations.",
+      "sourceUrls": [
+        "https://github.com/vercel/arg#readme",
+        "https://yargs.js.org/",
+        "https://registry.npmjs.org/arg/latest",
+        "https://registry.npmjs.org/yargs/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/yargs/18.2.1",
+        "target": "https://registry.npmjs.org/arg/5.0.2"
+      }
+    },
+    {
+      "id": "v7-npm-yargs-npm-mri",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "yargs",
+        "normalizedPkg": "yargs",
+        "reviewedVersion": "18.2.1",
+        "supportedRange": ">=18.0.0 <19.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "mri",
+        "normalizedPkg": "mri",
+        "reviewedVersion": "1.2.0",
+        "supportedRange": ">=1.2.0 <2.0.0"
+      },
+      "category": "CLI parsing",
+      "sharedUseCase": "Parsing command-line flags and arguments in Node.js scripts.",
+      "migrationCaveat": "Not drop-in: MRI parses flags/positional arguments only. It has no command framework, help generation, validation, configuration loading or yargs middleware; rewrite CLI structure and help output.",
+      "notDropIn": true,
+      "maintenance": "Candidate last published 2021-09-12; verify maintenance expectations.",
+      "sourceUrls": [
+        "https://github.com/lukeed/mri#readme",
+        "https://yargs.js.org/",
+        "https://registry.npmjs.org/mri/latest",
+        "https://registry.npmjs.org/yargs/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/yargs/18.2.1",
+        "target": "https://registry.npmjs.org/mri/1.2.0"
+      }
+    },
+    {
+      "id": "v7-npm-yup-npm-superstruct",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "yup",
+        "normalizedPkg": "yup",
+        "reviewedVersion": "1.7.1",
+        "supportedRange": ">=1.0.0 <2.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "superstruct",
+        "normalizedPkg": "superstruct",
+        "reviewedVersion": "2.0.2",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "category": "Schema validation",
+      "sharedUseCase": "JavaScript object schema validation with coercion and custom validators.",
+      "migrationCaveat": "Not drop-in: Yup uses fluent builder methods and implicit coercion/transforms, while Superstruct composes schema constructors with explicit coercion and different error/result shapes. Transforms, defaults, nested paths and validation ordering differ.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/ianstormtaylor/superstruct#readme",
+        "https://github.com/jquense/yup",
+        "https://registry.npmjs.org/superstruct/latest",
+        "https://registry.npmjs.org/yup/latest"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/yup/1.7.1",
+        "target": "https://registry.npmjs.org/superstruct/2.0.2"
+      }
+    },
+    {
+      "id": "v7-npm-zod-npm-arktype",
+      "source": {
+        "ecosystem": "npm",
+        "pkg": "zod",
+        "normalizedPkg": "zod",
+        "reviewedVersion": "4.6.7",
+        "supportedRange": ">=4.0.0 <5.0.0"
+      },
+      "target": {
+        "ecosystem": "npm",
+        "pkg": "arktype",
+        "normalizedPkg": "arktype",
+        "reviewedVersion": "3.0.11",
+        "supportedRange": ">=3.0.0 <4.0.0"
+      },
+      "category": "Schema validation",
+      "sharedUseCase": "TypeScript-first runtime schema validation with static type inference.",
+      "migrationCaveat": "Not drop-in: ArkType uses TypeScript-like type string syntax and different inference, error, transform, JSON Schema and ecosystem behavior. Rewrite schemas and validation call sites; not all Zod refinements/transforms map directly.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://arktype.io/docs/",
+        "https://zod.dev/",
+        "https://registry.npmjs.org/arktype/latest",
+        "https://arktype.io",
+        "https://registry.npmjs.org/zod/latest",
+        "https://zod.dev"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://registry.npmjs.org/zod/4.6.7",
+        "target": "https://registry.npmjs.org/arktype/3.0.11"
+      }
+    },
+    {
+      "id": "v7-pypi-aiohttp-pypi-httpx",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "aiohttp",
+        "normalizedPkg": "aiohttp",
+        "reviewedVersion": "3.14.5",
+        "supportedRange": ">=3.14.0 <4.0.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "httpx",
+        "normalizedPkg": "httpx",
+        "reviewedVersion": "0.29.0",
+        "supportedRange": ">=0.29.0 <0.30.0"
+      },
+      "category": "Python HTTP",
+      "sharedUseCase": "Asynchronous HTTP client requests in Python applications.",
+      "migrationCaveat": "Not drop-in: httpx provides async and sync clients with its own transport/API and does not provide aiohttp's server framework, client sessions, streaming semantics or connector controls. Rewrite session/client creation, streaming, timeouts and error handling; server features must remain on another dependency.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://www.python-httpx.org/async/",
+        "https://docs.aiohttp.org/en/stable/client_quickstart.html",
+        "https://pypi.org/pypi/httpx/json",
+        "https://www.python-httpx.org",
+        "https://pypi.org/pypi/aiohttp/json",
+        "https://github.com/aio-libs/aiohttp"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/aiohttp/3.14.5/json",
+        "target": "https://pypi.org/pypi/httpx/0.29.0/json"
+      }
+    },
+    {
+      "id": "v7-pypi-beautifulsoup4-pypi-selectolax",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "beautifulsoup4",
+        "normalizedPkg": "beautifulsoup4",
+        "reviewedVersion": "4.15.0",
+        "supportedRange": ">=4.0.0 <5.0.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "selectolax",
+        "normalizedPkg": "selectolax",
+        "reviewedVersion": "1.0.2",
+        "supportedRange": ">=1.0.0 <2.0.0"
+      },
+      "category": "HTML parsing",
+      "sharedUseCase": "Parsing and extracting data from HTML documents in Python.",
+      "migrationCaveat": "Not drop-in: Selectolax exposes Lexbor/Modest-based parser nodes with its own CSS selector and selection API, not BeautifulSoup's tree/parser abstraction and find/find_all methods. Parser behavior, encodings, malformed HTML handling and native wheels need review.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://selectolax.readthedocs.io/en/latest/lexbor.html",
+        "https://www.crummy.com/software/BeautifulSoup/bs4/doc/",
+        "https://pypi.org/pypi/selectolax/json",
+        "https://pypi.org/pypi/beautifulsoup4/json",
+        "https://www.crummy.com/software/BeautifulSoup/bs4/"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/beautifulsoup4/4.15.0/json",
+        "target": "https://pypi.org/pypi/selectolax/1.0.2/json"
+      }
+    },
+    {
+      "id": "v7-pypi-fastapi-pypi-starlette",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "fastapi",
+        "normalizedPkg": "fastapi",
+        "reviewedVersion": "0.168.3",
+        "supportedRange": ">=0.168.0 <0.169.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "starlette",
+        "normalizedPkg": "starlette",
+        "reviewedVersion": "1.11.2",
+        "supportedRange": ">=1.11.0 <1.12.0"
+      },
+      "category": "Python web framework",
+      "sharedUseCase": "Building ASGI HTTP applications and APIs in Python.",
+      "migrationCaveat": "Not drop-in: FastAPI adds dependency injection, Pydantic request/response validation, OpenAPI docs and typing conveniences on top of Starlette. Starlette provides routing, middleware and ASGI primitives only; API validation, docs and dependency wiring must be supplied separately and routes rewritten.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://www.starlette.io/",
+        "https://fastapi.tiangolo.com/",
+        "https://pypi.org/pypi/starlette/json",
+        "https://starlette.dev/",
+        "https://pypi.org/pypi/fastapi/json"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/fastapi/0.168.3/json",
+        "target": "https://pypi.org/pypi/starlette/1.11.2/json"
+      }
+    },
+    {
+      "id": "v7-pypi-flask-pypi-bottle",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "flask",
+        "normalizedPkg": "flask",
+        "reviewedVersion": "3.1.3",
+        "supportedRange": ">=3.1.0 <4.0.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "bottle",
+        "normalizedPkg": "bottle",
+        "reviewedVersion": "0.13.5",
+        "supportedRange": ">=0.13.0 <0.14.0"
+      },
+      "category": "Python web framework",
+      "sharedUseCase": "Small Python WSGI web applications and HTTP routes.",
+      "migrationCaveat": "Not drop-in: Bottle is a single-file micro-framework with a different routing/template/request API and a small extension ecosystem. Flask blueprints, Flask extensions, Jinja integration and application context behavior need rewrite/review.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://bottlepy.org/docs/dev/",
+        "https://flask.palletsprojects.com/en/stable/",
+        "https://pypi.org/pypi/bottle/json",
+        "http://bottlepy.org/",
+        "https://pypi.org/pypi/flask/json",
+        "https://flask.palletsprojects.com/"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/flask/3.1.3/json",
+        "target": "https://pypi.org/pypi/bottle/0.13.5/json"
+      }
+    },
+    {
+      "id": "v7-pypi-httpx-pypi-urllib3",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "httpx",
+        "normalizedPkg": "httpx",
+        "reviewedVersion": "0.29.0",
+        "supportedRange": ">=0.29.0 <0.30.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "urllib3",
+        "normalizedPkg": "urllib3",
+        "reviewedVersion": "2.8.1",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "category": "Python HTTP",
+      "sharedUseCase": "Synchronous HTTP client requests from Python applications.",
+      "migrationCaveat": "Not drop-in and synchronous only: urllib3 does not provide httpx's async client, high-level request API, HTTP/2 support (optional in httpx) or response decoding conveniences. For synchronous projects, rewrite sessions, redirects, timeouts, retries and error handling around PoolManager.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://www.python-httpx.org/",
+        "https://urllib3.readthedocs.io/en/stable/",
+        "https://pypi.org/pypi/urllib3/json",
+        "https://urllib3.readthedocs.io",
+        "https://pypi.org/pypi/httpx/json",
+        "https://www.python-httpx.org"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/httpx/0.29.0/json",
+        "target": "https://pypi.org/pypi/urllib3/2.8.1/json"
+      }
+    },
+    {
+      "id": "v7-pypi-marshmallow-pypi-cattrs",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "marshmallow",
+        "normalizedPkg": "marshmallow",
+        "reviewedVersion": "4.4.0",
+        "supportedRange": ">=4.0.0 <5.0.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "cattrs",
+        "normalizedPkg": "cattrs",
+        "reviewedVersion": "26.2.1",
+        "supportedRange": ">=26.0.0 <27.0.0"
+      },
+      "category": "Python validation",
+      "sharedUseCase": "Converting structured Python objects and dictionaries/JSON-like data in Python applications.",
+      "migrationCaveat": "Not drop-in: cattrs converts between attrs/dataclasses and structured data and is not a validation framework; validation constraints and schema behavior must be supplied separately (for example with attrs validators). API, hooks, error behavior and dependency tree differ.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://catt.rs/en/stable/",
+        "https://marshmallow.readthedocs.io/",
+        "https://pypi.org/pypi/cattrs/json",
+        "https://pypi.org/pypi/marshmallow/json",
+        "https://github.com/marshmallow-code/marshmallow"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/marshmallow/4.4.0/json",
+        "target": "https://pypi.org/pypi/cattrs/26.2.1/json"
+      }
+    },
+    {
+      "id": "v7-pypi-matplotlib-pypi-plotext",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "matplotlib",
+        "normalizedPkg": "matplotlib",
+        "reviewedVersion": "3.11.2",
+        "supportedRange": ">=3.11.0 <3.12.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "plotext",
+        "normalizedPkg": "plotext",
+        "reviewedVersion": "6.1.0",
+        "supportedRange": ">=6.0.0 <7.0.0"
+      },
+      "category": "Plotting",
+      "sharedUseCase": "Creating data plots in Python applications.",
+      "migrationCaveat": "Not drop-in and narrow subset: plotext renders plots in the terminal as text using its own API; it does not produce Matplotlib's raster/vector figures, GUI/notebook rendering, subplots, styles or backend ecosystem. Only terminal chart output is equivalent; significant API and output changes apply.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/piccolomo/plotext#readme",
+        "https://matplotlib.org/",
+        "https://pypi.org/pypi/plotext/json",
+        "https://github.com/piccolomo/plotext",
+        "https://pypi.org/pypi/matplotlib/json",
+        "https://matplotlib.org"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/matplotlib/3.11.2/json",
+        "target": "https://pypi.org/pypi/plotext/6.1.0/json"
+      }
+    },
+    {
+      "id": "v7-pypi-openpyxl-pypi-xlsxwriter",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "openpyxl",
+        "normalizedPkg": "openpyxl",
+        "reviewedVersion": "3.1.5",
+        "supportedRange": ">=3.1.0 <4.0.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "xlsxwriter",
+        "normalizedPkg": "xlsxwriter",
+        "reviewedVersion": "3.3.7",
+        "supportedRange": ">=3.3.0 <4.0.0"
+      },
+      "category": "Excel files",
+      "sharedUseCase": "Creating Excel XLSX workbooks from Python applications.",
+      "migrationCaveat": "Not drop-in and write-only: XlsxWriter can create new XLSX files but cannot read, load or modify existing workbooks (openpyxl can do both). Formatting/charting APIs differ and formulas are written without calculation; review read/modify requirements.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://xlsxwriter.readthedocs.io/",
+        "https://openpyxl.readthedocs.io/en/stable/",
+        "https://pypi.org/pypi/xlsxwriter/json",
+        "https://xlsxwriter.readthedocs.io",
+        "https://pypi.org/pypi/openpyxl/json"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/openpyxl/3.1.5/json",
+        "target": "https://pypi.org/pypi/xlsxwriter/3.3.7/json"
+      }
+    },
+    {
+      "id": "v7-pypi-pillow-pypi-pypng",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "pillow",
+        "normalizedPkg": "pillow",
+        "reviewedVersion": "13.0.0",
+        "supportedRange": ">=13.0.0 <14.0.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "pypng",
+        "normalizedPkg": "pypng",
+        "reviewedVersion": "0.20220715.0",
+        "supportedRange": ">=0.20220715.0 <0.20220716.0"
+      },
+      "category": "Image processing",
+      "sharedUseCase": "Reading and writing PNG image data in Python applications.",
+      "migrationCaveat": "Not drop-in and narrow subset: pypng reads/writes PNG only and does not provide Pillow's resizing, cropping, filters, drawing, format conversion, animation or many image modes. Review PNG-specific features and maintenance status.",
+      "notDropIn": true,
+      "maintenance": "Candidate last published 2022-07-15; verify maintenance expectations.",
+      "sourceUrls": [
+        "https://gitlab.com/drj11/pypng",
+        "https://pillow.readthedocs.io/",
+        "https://pypi.org/pypi/pypng/json",
+        "https://pypi.org/pypi/pillow/json",
+        "https://pillow.readthedocs.io"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/pillow/13.0.0/json",
+        "target": "https://pypi.org/pypi/pypng/0.20220715.0/json"
+      }
+    },
+    {
+      "id": "v7-pypi-pydantic-pypi-msgspec",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "pydantic",
+        "normalizedPkg": "pydantic",
+        "reviewedVersion": "2.14.4",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "msgspec",
+        "normalizedPkg": "msgspec",
+        "reviewedVersion": "0.23.0",
+        "supportedRange": ">=0.23.0 <0.24.0"
+      },
+      "category": "Python validation",
+      "sharedUseCase": "Typed Python data validation and serialization with high-performance JSON handling.",
+      "migrationCaveat": "Not drop-in: msgspec uses typed Struct classes with its own field/constraint system and does not provide Pydantic's validators, model features, JSON Schema generation or error semantics. Review constraints, custom validators, aliases, serialization and error handling.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://msgspec.dev/",
+        "https://docs.pydantic.dev/",
+        "https://pypi.org/pypi/msgspec/json",
+        "https://msgspec.dev",
+        "https://pypi.org/pypi/pydantic/json",
+        "https://pydantic.dev/docs/validation/latest/get-started/"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/pydantic/2.14.4/json",
+        "target": "https://pypi.org/pypi/msgspec/0.23.0/json"
+      }
+    },
+    {
+      "id": "v7-pypi-python-dotenv-pypi-python-decouple",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "python-dotenv",
+        "normalizedPkg": "python-dotenv",
+        "reviewedVersion": "1.2.4",
+        "supportedRange": ">=1.2.0 <2.0.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "python-decouple",
+        "normalizedPkg": "python-decouple",
+        "reviewedVersion": "3.8",
+        "supportedRange": ">=3.8.0 <4.0.0"
+      },
+      "category": "Configuration",
+      "sharedUseCase": "Loading configuration from environment variables and .env files in Python.",
+      "migrationCaveat": "Not drop-in: python-decouple wraps settings access/casting and searches for config files differently; it does not provide python-dotenv's load_dotenv/cli/stream interfaces or interpolation behavior. Review search paths, precedence, quoting and type casting.",
+      "notDropIn": true,
+      "maintenance": "Candidate last published 2023-03-01; verify maintenance expectations.",
+      "sourceUrls": [
+        "https://github.com/henriquebastos/python-decouple/",
+        "https://github.com/theskumar/python-dotenv",
+        "https://pypi.org/pypi/python-decouple/json",
+        "http://github.com/henriquebastos/python-decouple/",
+        "https://pypi.org/pypi/python-dotenv/json"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/python-dotenv/1.2.4/json",
+        "target": "https://pypi.org/pypi/python-decouple/3.8/json"
+      }
+    },
+    {
+      "id": "v7-pypi-pyyaml-pypi-strictyaml",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "pyyaml",
+        "normalizedPkg": "pyyaml",
+        "reviewedVersion": "6.0.5",
+        "supportedRange": ">=6.0.0 <7.0.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "strictyaml",
+        "normalizedPkg": "strictyaml",
+        "reviewedVersion": "1.7.3",
+        "supportedRange": ">=1.7.0 <2.0.0"
+      },
+      "category": "YAML parsing",
+      "sharedUseCase": "Parsing YAML configuration and data documents in Python applications.",
+      "migrationCaveat": "Not drop-in: strictyaml parses a strict, safe YAML subset with a schema-driven API and rejects arbitrary YAML constructs; it does not support PyYAML's full loader/dumper API, arbitrary tags, anchors or emit behavior. Review YAML features and rewrite load/dump code.",
+      "notDropIn": true,
+      "maintenance": "Candidate last published 2023-03-10; verify maintenance expectations.",
+      "sourceUrls": [
+        "https://strictyaml.readthedocs.io/en/latest/",
+        "https://pyyaml.org/wiki/PyYAMLDocumentation",
+        "https://pypi.org/pypi/strictyaml/json",
+        "https://pypi.org/pypi/pyyaml/json"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/pyyaml/6.0.5/json",
+        "target": "https://pypi.org/pypi/strictyaml/1.7.3/json"
+      }
+    },
+    {
+      "id": "v7-pypi-requests-pypi-urllib3",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "requests",
+        "normalizedPkg": "requests",
+        "reviewedVersion": "2.34.2",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "urllib3",
+        "normalizedPkg": "urllib3",
+        "reviewedVersion": "2.8.1",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "category": "Python HTTP",
+      "sharedUseCase": "Making HTTP client requests from Python applications.",
+      "migrationCaveat": "Not drop-in: Requests provides a high-level sessions/requests API, whereas urllib3 is a lower-level HTTP transport library with PoolManager/HTTPConnectionPool and manual request/response/retry handling. Redirects, cookies, auth, response decoding, multipart and error behavior need rewrite.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://urllib3.readthedocs.io/en/stable/",
+        "https://requests.readthedocs.io/en/latest/",
+        "https://pypi.org/pypi/urllib3/json",
+        "https://urllib3.readthedocs.io",
+        "https://pypi.org/pypi/requests/json",
+        "https://requests.readthedocs.io"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/requests/2.34.2/json",
+        "target": "https://pypi.org/pypi/urllib3/2.8.1/json"
+      }
+    },
+    {
+      "id": "v7-pypi-rich-pypi-colorama",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "rich",
+        "normalizedPkg": "rich",
+        "reviewedVersion": "15.0.0",
+        "supportedRange": ">=15.0.0 <16.0.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "colorama",
+        "normalizedPkg": "colorama",
+        "reviewedVersion": "0.4.6",
+        "supportedRange": ">=0.4.0 <0.5.0"
+      },
+      "category": "Terminal styling",
+      "sharedUseCase": "Adding terminal color output in Python command-line applications.",
+      "migrationCaveat": "Not drop-in and narrow subset: colorama provides basic ANSI/Windows terminal color constants and stream wrapping, not Rich's tables, markdown, syntax highlighting, progress bars, layouts or console rendering. Review all Rich features before replacing.",
+      "notDropIn": true,
+      "maintenance": "Candidate last published 2022-10-25; verify maintenance expectations.",
+      "sourceUrls": [
+        "https://github.com/tartley/colorama",
+        "https://rich.readthedocs.io/en/latest/",
+        "https://pypi.org/pypi/colorama/json",
+        "https://pypi.org/pypi/rich/json"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/rich/15.0.0/json",
+        "target": "https://pypi.org/pypi/colorama/0.4.6/json"
+      }
+    },
+    {
+      "id": "v7-pypi-sqlalchemy-pypi-peewee",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "sqlalchemy",
+        "normalizedPkg": "sqlalchemy",
+        "reviewedVersion": "2.1.10",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "peewee",
+        "normalizedPkg": "peewee",
+        "reviewedVersion": "4.5.3",
+        "supportedRange": ">=4.0.0 <5.0.0"
+      },
+      "category": "ORM",
+      "sharedUseCase": "Database access and ORM modeling in Python applications.",
+      "migrationCaveat": "Not drop-in: Peewee is a lightweight active-record ORM with its own model/query DSL and a smaller Core/ORM feature set; SQLAlchemy Core, relationship loading strategies, migrations (Alembic), async support, dialects and session semantics differ. Migrate models, queries and migrations.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://docs.peewee-orm.com/",
+        "https://docs.sqlalchemy.org/",
+        "https://pypi.org/pypi/peewee/json",
+        "https://pypi.org/pypi/sqlalchemy/json",
+        "https://docs.sqlalchemy.org"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/sqlalchemy/2.1.10/json",
+        "target": "https://pypi.org/pypi/peewee/4.5.3/json"
+      }
+    },
+    {
+      "id": "v7-pypi-tqdm-pypi-alive-progress",
+      "source": {
+        "ecosystem": "pypi",
+        "pkg": "tqdm",
+        "normalizedPkg": "tqdm",
+        "reviewedVersion": "4.70.2",
+        "supportedRange": ">=4.70.0 <5.0.0"
+      },
+      "target": {
+        "ecosystem": "pypi",
+        "pkg": "alive-progress",
+        "normalizedPkg": "alive-progress",
+        "reviewedVersion": "3.3.0",
+        "supportedRange": ">=3.3.0 <4.0.0"
+      },
+      "category": "Progress bars",
+      "sharedUseCase": "Displaying terminal progress indicators for long-running Python tasks.",
+      "migrationCaveat": "Not drop-in: alive-progress has its own bar/animation API and different integration points than tqdm's iterable/context wrappers. Terminal behavior, non-TTY handling, refresh behavior and customization need review.",
+      "notDropIn": true,
+      "maintenance": null,
+      "sourceUrls": [
+        "https://github.com/rsalmei/alive-progress",
+        "https://tqdm.github.io/",
+        "https://pypi.org/pypi/alive-progress/json",
+        "https://pypi.org/pypi/tqdm/json"
+      ],
+      "checkedDate": "2026-12-19",
+      "registryVerified": true,
+      "registryUrls": {
+        "source": "https://pypi.org/pypi/tqdm/4.70.2/json",
+        "target": "https://pypi.org/pypi/alive-progress/3.3.0/json"
+      }
+    }
+  ],
+  "nativeSubstitutions": [
+    {
+      "id": "v7-native-pypi-loguru-logging",
+      "ecosystem": "pypi",
+      "source": {
+        "pkg": "loguru",
+        "normalizedPkg": "loguru",
+        "reviewedVersion": "0.8.0",
+        "supportedRange": ">=0.8.0 <1.0.0"
+      },
+      "name": "logging",
+      "kind": "native",
+      "category": "Logging",
+      "sharedUseCase": "Application logging in Python using the standard library.",
+      "caveat": "Not drop-in: Python logging requires logger/handler/formatter configuration and lacks Loguru's sink decorators, automatic stderr coloring, rotation helpers and simpler API. Rewrite logger setup and sink configuration; no package is installed for logging.",
+      "minRuntime": "Python 3",
+      "setup": "Built into the Python standard library (import logging).",
+      "sourceUrls": [
+        "https://docs.python.org/3/library/logging.html",
+        "https://loguru.readthedocs.io/en/stable/",
+        "https://pypi.org/pypi/loguru/json",
+        "https://loguru.readthedocs.io/en/stable/index.html"
+      ],
+      "checkedDate": "2026-12-19"
+    },
+    {
+      "id": "v7-native-pypi-numpy-array",
+      "ecosystem": "pypi",
+      "source": {
+        "pkg": "numpy",
+        "normalizedPkg": "numpy",
+        "reviewedVersion": "2.5.5",
+        "supportedRange": ">=2.0.0 <3.0.0"
+      },
+      "name": "array",
+      "kind": "native",
+      "category": "Numeric arrays",
+      "sharedUseCase": "Storing and manipulating homogeneous numeric arrays in Python.",
+      "caveat": "Not drop-in and severe feature subset: the Python array module stores compact homogeneous numeric arrays, but it does not provide NumPy's vectorized arithmetic, broadcasting, multi-dimensional operations, linear algebra, random, FFT or ecosystem compatibility. Only simple numeric array storage is equivalent; no Python package is installed for array.",
+      "minRuntime": "Python 3",
+      "setup": "Built into the Python standard library (import array).",
+      "sourceUrls": [
+        "https://docs.python.org/3/library/array.html",
+        "https://numpy.org/doc/",
+        "https://pypi.org/pypi/numpy/json"
+      ],
+      "checkedDate": "2026-12-19"
+    },
+    {
+      "id": "v7-native-pypi-orjson-json",
+      "ecosystem": "pypi",
+      "source": {
+        "pkg": "orjson",
+        "normalizedPkg": "orjson",
+        "reviewedVersion": "3.13.0",
+        "supportedRange": ">=3.0.0 <4.0.0"
+      },
+      "name": "json",
+      "kind": "native",
+      "category": "JSON",
+      "sharedUseCase": "Serializing and deserializing JSON in Python applications using the standard library.",
+      "caveat": "Not drop-in performance-wise: Python's json module provides standard JSON encoding/decoding without orjson's Rust speed, extended type handling or exact option set. Check options such as non-str keys, dataclasses, NumPy types and output formatting; no package is installed for json.",
+      "minRuntime": "Python 3",
+      "setup": "Built into the Python standard library (import json).",
+      "sourceUrls": [
+        "https://docs.python.org/3/library/json.html",
+        "https://github.com/ijl/orjson",
+        "https://pypi.org/pypi/orjson/json"
+      ],
+      "checkedDate": "2026-12-19"
+    },
+    {
+      "id": "v7-native-pypi-python-dateutil-datetime",
+      "ecosystem": "pypi",
+      "source": {
+        "pkg": "python-dateutil",
+        "normalizedPkg": "python-dateutil",
+        "reviewedVersion": "4.0.0",
+        "supportedRange": ">=4.0.0 <5.0.0"
+      },
+      "name": "datetime",
+      "kind": "native",
+      "category": "Date handling",
+      "sharedUseCase": "Handling dates and times in Python using the standard library.",
+      "caveat": "Not drop-in: python-dateutil adds flexible parsing, relativedelta, tz helpers and rrule; the datetime module covers basic date/time objects and strptime/strftime only. Parsing and calendar-relative arithmetic must be rewritten or kept; no package is installed for datetime.",
+      "minRuntime": "Python 3",
+      "setup": "Built into the Python standard library (import datetime).",
+      "sourceUrls": [
+        "https://docs.python.org/3/library/datetime.html",
+        "https://dateutil.readthedocs.io/en/stable/",
+        "https://pypi.org/pypi/python-dateutil/json"
+      ],
+      "checkedDate": "2026-12-19"
+    },
+    {
+      "id": "v7-native-pypi-pytz-zoneinfo",
+      "ecosystem": "pypi",
+      "source": {
+        "pkg": "pytz",
+        "normalizedPkg": "pytz",
+        "reviewedVersion": "2026.6",
+        "supportedRange": ">=2026.0 <2027.0"
+      },
+      "name": "zoneinfo",
+      "kind": "native",
+      "category": "Timezone handling",
+      "sharedUseCase": "Using IANA timezones with datetime objects in Python.",
+      "caveat": "Not drop-in: zoneinfo (Python 3.9+) uses standard ZoneInfo keys and integrates with datetime directly, while pytz uses localize()/normalize() and has different DST transition behavior. Some platforms require the tzdata package for IANA data. Rewrite timezone conversion code and verify DST boundaries; no package is installed for zoneinfo.",
+      "minRuntime": "Python 3.9+",
+      "setup": "Built into the Python standard library (import zoneinfo); install tzdata on platforms without system IANA data.",
+      "sourceUrls": [
+        "https://docs.python.org/3/library/zoneinfo.html",
+        "https://pypi.org/project/pytz/",
+        "https://pypi.org/pypi/pytz/json",
+        "http://pythonhosted.org/pytz"
+      ],
+      "checkedDate": "2026-12-19"
+    },
+    {
+      "id": "v7-native-pypi-typer-argparse",
+      "ecosystem": "pypi",
+      "source": {
+        "pkg": "typer",
+        "normalizedPkg": "typer",
+        "reviewedVersion": "0.29.5",
+        "supportedRange": ">=0.29.0 <0.30.0"
+      },
+      "name": "argparse",
+      "kind": "native",
+      "category": "CLI parsing",
+      "sharedUseCase": "Parsing command-line arguments for Python command-line tools using the Python standard library.",
+      "caveat": "Not drop-in: argparse is the Python standard library CLI parser; Typer derives commands/options from type hints and Click with Rich-style help. Rewrite command definitions and help/error behavior; no extra Python package is required for argparse.",
+      "minRuntime": "Python 3.7+",
+      "setup": "Built into the Python standard library (import argparse).",
+      "sourceUrls": [
+        "https://docs.python.org/3/library/argparse.html",
+        "https://typer.tiangolo.com/",
+        "https://pypi.org/pypi/typer/json",
+        "https://typer.tiangolo.com"
+      ],
+      "checkedDate": "2026-12-19"
+    },
+    {
+      "id": "v7-native-pypi-ujson-json",
+      "ecosystem": "pypi",
+      "source": {
+        "pkg": "ujson",
+        "normalizedPkg": "ujson",
+        "reviewedVersion": "6.1.0",
+        "supportedRange": ">=6.0.0 <7.0.0"
+      },
+      "name": "json",
+      "kind": "native",
+      "category": "JSON",
+      "sharedUseCase": "Serializing and deserializing JSON in Python applications using the standard library.",
+      "caveat": "Not drop-in option-for-option: Python's json module is standard and portable but lacks ujson's performance characteristics and some non-standard default behaviors (for example NaN/encoding edge cases). Verify strict JSON and option usage; no package is installed for json.",
+      "minRuntime": "Python 3",
+      "setup": "Built into the Python standard library (import json).",
+      "sourceUrls": [
+        "https://docs.python.org/3/library/json.html",
+        "https://github.com/ultrajson/ultrajson",
+        "https://pypi.org/pypi/ujson/json"
+      ],
+      "checkedDate": "2026-12-19"
+    }
+  ]
+}

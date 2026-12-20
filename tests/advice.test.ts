@@ -145,7 +145,10 @@ describe("advice receiptId mode", () => {
     expect(out.body.budget).toBeUndefined();
     expect(receiptCalls).toEqual(["zodBase1234"]);
     // Baseline pinned receipt is never swapped for the latest alias.
-    expect(cacheCalls).toEqual([{ ecosystem: "npm", pkg: "valibot" }]);
+    expect(cacheCalls).toEqual([
+      { ecosystem: "npm", pkg: "valibot" },
+      { ecosystem: "npm", pkg: "arktype" },
+    ]);
   });
 
   it("reports equal disk sizes as a tie", async () => {
@@ -168,9 +171,9 @@ describe("advice receiptId mode", () => {
   it("returns unsupported without looking up a candidate for uncurated packages", async () => {
     const mcp = zodBase({
       id: "mcpBase12345",
-      pkg: "@modelcontextprotocol/server-filesystem",
-      requestedSpec: "@modelcontextprotocol/server-filesystem",
-      resolvedVersion: "2.5.0",
+      pkg: "zzz-unreviewed-pkg",
+      requestedSpec: "zzz-unreviewed-pkg",
+      resolvedVersion: "1.0.0",
     });
     const { deps, cacheCalls } = mockDeps({ byId: { mcpBase12345: mcp } });
     const out = await handleAdviceRequest(
@@ -243,6 +246,13 @@ describe("advice receiptId mode", () => {
       byId: { zodBase1234: zodBase() },
       byLatest: {
         "npm:valibot": valibotCandidate({ status: "TIMED_OUT_HEAVY" }),
+        "npm:arktype": zodBase({
+          id: "arktype1234",
+          pkg: "arktype",
+          requestedSpec: "arktype",
+          resolvedVersion: "3.0.11",
+          status: "TIMED_OUT_HEAVY",
+        }),
       },
     });
     const out = await handleAdviceRequest(
@@ -306,7 +316,10 @@ describe("advice receiptId mode", () => {
     expect(out.body.base?.resolvedVersion).toBe("3.22.0");
     expect(out.body.base?.id).toBe("pinned12345");
     expect(out.body.candidate?.resolvedVersion).toBe("1.0.0");
-    expect(cacheCalls).toEqual([{ ecosystem: "npm", pkg: "valibot" }]);
+    expect(cacheCalls).toEqual([
+      { ecosystem: "npm", pkg: "valibot" },
+      { ecosystem: "npm", pkg: "arktype" },
+    ]);
   });
 });
 
@@ -363,7 +376,7 @@ describe("advice agent mode", () => {
     expect(discovery.status).toBe(200);
     expect(discovery.body.state).toBe("ready");
     expect(discovery.body.candidate?.pkg).toBe("valibot");
-    expect(cacheCalls.length).toBe(4);
+    expect(cacheCalls.length).toBe(5);
   });
 
   it("returns neither-fits as a ready domain state with no winner", async () => {
@@ -415,9 +428,7 @@ describe("advice agent mode", () => {
   it("returns unsupported for uncurated discovery without storage reads", async () => {
     const { deps, cacheCalls, receiptCalls } = mockDeps({});
     const out = await handleAdviceRequest(
-      new URLSearchParams(
-        "ecosystem=npm&pkg=%40modelcontextprotocol%2Fserver-filesystem"
-      ),
+      new URLSearchParams("ecosystem=npm&pkg=zzz-unreviewed-pkg"),
       deps
     );
     expect(out.status).toBe(200);

@@ -2,6 +2,7 @@
 // Client-safe JSON contract for the opt-in npm omit-optional experiment.
 
 export const OPT_POLICY = "omit-optional" as const;
+export const OPT_DEDUPE_POLICY = "dedupe" as const;
 
 export type OptimizeState =
   | "measured"
@@ -50,6 +51,28 @@ export interface ReviewedOptimizationResponse {
   caveats: string[];
 }
 
+export interface OptimizeOpportunitySummary {
+  metadataPresent: boolean;
+  declaredOptionalDependencies: string[] | null;
+  observedInstalledOptionalDependencies: string[] | null;
+  duplicateVersions: { name: string; versions: string[] }[] | null;
+  nativeRisks: { name: string; reason: string }[] | null;
+  optionalOpportunity: "possible" | "not-declared" | "unknown";
+  nativeRiskDetected: boolean | null;
+  /** False when platform/native-sensitive packages make omitting optionals unsafe. */
+  safeToPrescribe: boolean;
+  notes: string[];
+}
+
+export interface OptimizeEvidenceLabels {
+  proposed: boolean;
+  measured: boolean;
+  bothImportsPassed: boolean | null;
+  /** No behavior/application checks are recorded in V7; null means not tested. */
+  selectedBehaviorTested: boolean | null;
+  applicationTested: boolean | null;
+}
+
 export type OptimizeIneligibleReason =
   | "expired"
   | "partial"
@@ -57,7 +80,9 @@ export type OptimizeIneligibleReason =
   | "invalid"
   | "not-verified-reduction"
   | "unreviewed-package"
-  | "version-not-reviewed";
+  | "version-not-reviewed"
+  | "native-risk"
+  | "dedupe-disabled";
 
 export interface OptimizeResponse {
   state: OptimizeState;
@@ -69,6 +94,8 @@ export interface OptimizeResponse {
   importCheck?: OptimizeImportCheck;
   command?: string;
   reviewedOptimization?: ReviewedOptimizationResponse;
+  opportunity?: OptimizeOpportunitySummary;
+  evidence?: OptimizeEvidenceLabels;
   /** Distinguishes stale, partial, unsupported and invalid ineligible receipts. */
   reason?: OptimizeIneligibleReason;
   retryAfterSeconds?: number;

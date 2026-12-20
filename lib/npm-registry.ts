@@ -247,6 +247,8 @@ export function buildTimedOutHeavyReceipt(params: {
   pkg: string;
   requestedSpec: string;
   fallbackMeta: ResolvedNpmMetadata | null;
+  /** Exact validated pin for timeout fallbacks without registry metadata. */
+  fallbackVersion?: string | null;
   elapsedMs: number;
   sandboxBootMs: number | null;
 }): Receipt {
@@ -255,6 +257,7 @@ export function buildTimedOutHeavyReceipt(params: {
     pkg,
     requestedSpec,
     fallbackMeta,
+    fallbackVersion,
     elapsedMs,
     sandboxBootMs,
   } = params;
@@ -268,7 +271,7 @@ export function buildTimedOutHeavyReceipt(params: {
     ecosystem,
     pkg,
     requestedSpec,
-    resolvedVersion: fallbackMeta?.resolvedVersion ?? "latest",
+    resolvedVersion: fallbackMeta?.resolvedVersion ?? fallbackVersion ?? "latest",
     status: "TIMED_OUT_HEAVY",
     // Never hardcoded: EXTREME today, but stays consistent if thresholds change.
     verdict: computeVerdict(unpackedSize, directDeps, "TIMED_OUT_HEAVY"),

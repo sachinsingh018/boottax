@@ -6,7 +6,7 @@ import { compareMeasuredVersions } from "@/lib/version-comparison";
 import { formatBytes } from "@/lib/format";
 import type { Receipt } from "@/lib/types";
 
-export function VersionCompare({ receipt }: { receipt: Receipt }) {
+export function VersionCompare({ receipt, group }: { group?: string; receipt: Receipt }) {
   const [version, setVersion] = useState("");
   const [result, setResult] = useState<Receipt | null>(null);
   const [message, setMessage] = useState("");
@@ -39,7 +39,7 @@ export function VersionCompare({ receipt }: { receipt: Receipt }) {
   const delta = result ? compareMeasuredVersions(receipt, result) : null;
   const signed = (n: number) => (n > 0 ? "+" : "") + n.toLocaleString("en-US");
   return (
-    <details className="mt-3 rounded border border-zinc-400 bg-white/50 px-3 text-xs">
+    <details name={group} className="mt-3 rounded border border-zinc-400 bg-white/50 px-3 text-xs">
       <summary className="min-h-11 cursor-pointer py-3 font-bold">Compare another version</summary>
       <p className="break-words text-[11px] leading-relaxed text-zinc-700">
         Compare {receipt.pkg} {receipt.resolvedVersion} with a release measured in the last 24 hours. No new install.

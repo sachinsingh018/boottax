@@ -3,15 +3,15 @@
 import { useState } from "react";
 import { packageActions } from "@/lib/package-actions";
 
-export function PackageActions({ item }: { item: Parameters<typeof packageActions>[0] }) {
+export function PackageActions({ item, group }: { group?: string; item: Parameters<typeof packageActions>[0] }) {
   const actions = packageActions(item);
   const [message, setMessage] = useState("");
   if (!actions) return null;
   return (
-    <details className="my-3 min-w-0 rounded border border-stone-400 bg-white/50 px-3 font-mono text-xs text-stone-900"
+    <details name={group} className="my-3 min-w-0 rounded border border-stone-400 bg-white/50 px-3 font-mono text-xs text-stone-900"
       onToggle={event => { if (!event.currentTarget.open) setMessage(""); }}>
       <summary className="cursor-pointer py-3.5 font-bold [overflow-wrap:anywhere]">
-        Pre-use review and exact command for {item.pkg}
+        Review pinned command
       </summary>
       <p className="border-l-4 border-amber-500 bg-amber-50 p-2 font-sans text-xs"><strong>BootTax verdict: {actions.verdict}</strong> · A package footprint verdict, not a security assessment. Review the receipt and command before running it.</p>
       <p className="text-[11px] text-stone-600">Pinned to measured release {item.resolvedVersion}.</p>

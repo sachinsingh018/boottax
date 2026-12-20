@@ -10,6 +10,113 @@ function finiteNumberOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+function nonNegativeSafeIntegerOrNull(value: unknown): number | null {
+  return typeof value === "number" &&
+    Number.isFinite(value) &&
+    Number.isSafeInteger(value) &&
+    value >= 0
+    ? value
+    : null;
+}
+
+export interface ReceiptDiskBreakdown {
+  available: boolean;
+  primaryApparentBytes: number | null;
+  allocatedBytes: number | null;
+  allocationUnitBytes: 1 | 512 | null;
+  allocationMethod: "gnu-du-B1" | "st_blocks-512" | null;
+  npmCache: {
+    apparentBytes: number | null;
+    allocatedBytes: number | null;
+    basis: "ephemeral-fresh-install-cache";
+  } | null;
+  python: { cacheDisabled: boolean; hardlinksCountedOnce: boolean } | null;
+  notes: string[];
+}
+
+export function buildReceiptDiskBreakdown(
+  receipt: Receipt
+): ReceiptDiskBreakdown {
+  const isMeasured = receipt.status === "MEASURED";
+  const primary = isMeasured ? nonNegativeSafeIntegerOrNull(receipt.diskBytes) : null;
+  const raw = isMeasured ? receipt.diskAccounting : undefined;
+  if (
+    !raw ||
+    typeof raw !== "object" ||
+    Array.isArray(raw)
+  ) {
+    return {
+      available: false,
+      primaryApparentBytes: primary,
+      allocatedBytes: null,
+      allocationUnitBytes: null,
+      allocationMethod: null,
+      npmCache: null,
+      python: null,
+      notes: [
+        isMeasured
+          ? "No disk allocation breakdown was recorded for this receipt (legacy or probe without secondary metrics). No block total is fabricated."
+          : "Disk breakdown is unavailable for a partial/unmeasured receipt. No block total is fabricated.",
+      ],
+    };
+  }
+  const record = raw as unknown as Record<string, unknown>;
+  const allocatedBytes = nonNegativeSafeIntegerOrNull(record.allocatedBytes);
+  const rawMethod = record.allocationMethod;
+  const allocationMethod =
+    allocatedBytes !== null &&
+    (rawMethod === "gnu-du-B1" || rawMethod === "st_blocks-512")
+      ? rawMethod
+      : null;
+  let npmCache: ReceiptDiskBreakdown["npmCache"] = null;
+  if (
+    record.npmCache &&
+    typeof record.npmCache === "object" &&
+    !Array.isArray(record.npmCache)
+  ) {
+    const cache = record.npmCache as Record<string, unknown>;
+    npmCache = {
+      apparentBytes: nonNegativeSafeIntegerOrNull(cache.apparentBytes),
+      allocatedBytes: nonNegativeSafeIntegerOrNull(cache.allocatedBytes),
+      basis: "ephemeral-fresh-install-cache",
+    };
+  }
+  let python: ReceiptDiskBreakdown["python"] = null;
+  if (
+    record.python &&
+    typeof record.python === "object" &&
+    !Array.isArray(record.python)
+  ) {
+    const py = record.python as Record<string, unknown>;
+    python = {
+      cacheDisabled: py.cacheDisabled === true,
+      hardlinksCountedOnce: py.hardlinksCountedOnce === true,
+    };
+  }
+  const notes = Array.isArray(record.notes)
+    ? record.notes
+        .filter((item): item is string => typeof item === "string")
+        .map((item) => item.trim().slice(0, 300))
+        .filter(Boolean)
+        .slice(0, 10)
+    : [];
+  return {
+    available: true,
+    primaryApparentBytes: primary,
+    allocatedBytes,
+    allocationUnitBytes:
+      allocationMethod === "gnu-du-B1"
+        ? 1
+        : allocationMethod === "st_blocks-512"
+          ? 512
+          : null,
+    allocationMethod,
+    npmCache,
+    python,
+    notes,
+  };
+}
+
 function safeText(value: unknown, maxLen = 300): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.length > maxLen ? value.slice(0, maxLen) : value;
@@ -149,6 +256,7 @@ export function buildReceiptReport(
     },
     egressHosts,
     hookNetwork: isMeasured ? receipt.hookNetwork ?? null : null,
+    diskBreakdown: buildReceiptDiskBreakdown(receipt),
     notes: [
       "Generated from the existing BootTax receipt data. No new profiling or optimization request was made.",
       "Unavailable values are preserved as null rather than zero.",

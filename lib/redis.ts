@@ -38,6 +38,7 @@ const STORAGE_UNAVAILABLE_MESSAGE =
 let cachedRedis: Redis | null = null;
 let cachedLimiter: Ratelimit | null = null;
 let cachedWaitLimiter: Ratelimit | null = null;
+let cachedRuntimeLimiter: Ratelimit | null = null;
 
 function isPlaceholderCredential(value: string): boolean {
   return PLACEHOLDER_CREDENTIAL_RE.test(value.trim());
@@ -110,6 +111,18 @@ function getWaitRateLimiter(): Ratelimit {
     enableTelemetry: false,
   });
   return cachedWaitLimiter;
+}
+
+function getRuntimeRateLimiter(): Ratelimit {
+  if (cachedRuntimeLimiter) return cachedRuntimeLimiter;
+  cachedRuntimeLimiter = new Ratelimit({
+    redis: getRedis(),
+    limiter: Ratelimit.slidingWindow(3, "10 m"),
+    prefix: "boottax:rl:runtime",
+    analytics: false,
+    enableTelemetry: false,
+  });
+  return cachedRuntimeLimiter;
 }
 
 export function receiptKey(id: string): string {
@@ -187,11 +200,27 @@ export async function getLatestCachedReceipt(
   return getCachedReceipt(ecosystem, pkg, "latest");
 }
 
+export interface ReceiptCachePipeline {
+  set(
+    key: string,
+    value: unknown,
+    options?: { ex?: number; nx?: boolean }
+  ): unknown;
+  zadd(key: string, member: { score: number; member: string }): unknown;
+  zremrangebyrank(key: string, start: number, stop: number): unknown;
+  exec(): Promise<unknown>;
+}
+
+export interface ReceiptCacheRedis {
+  pipeline(): ReceiptCachePipeline;
+}
+
 export async function saveReceipt(
   receipt: Receipt,
-  options: { alsoCacheAsLatest?: boolean } = {}
+  options: { alsoCacheAsLatest?: boolean } = {},
+  redisClient?: ReceiptCacheRedis
 ): Promise<void> {
-  const redis = getRedis();
+  const redis = redisClient ?? (getRedis() as unknown as ReceiptCacheRedis);
   const pipeline = redis.pipeline();
 
   // Permanent receipt record (no TTL)
@@ -345,6 +374,17 @@ export async function checkInflightWaitRateLimit(
   ip: string
 ): Promise<RateLimitCheck> {
   const res = await getWaitRateLimiter().limit(ip);
+  return toRateLimitCheck(res);
+}
+
+/**
+ * Dedicated sliding-window limiter for the experimental runtime experiment so
+ * runtime VM runs never consume the normal profiling quota or vice versa.
+ */
+export async function checkRuntimeRateLimit(
+  ip: string
+): Promise<RateLimitCheck> {
+  const res = await getRuntimeRateLimiter().limit(ip);
   return toRateLimitCheck(res);
 }
 

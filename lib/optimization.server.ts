@@ -16,6 +16,11 @@ import {
   getOptimizationPrescription,
   OPT_BASELINE_MAX_AGE_MS,
 } from "./optimization-eligibility";
+import {
+  buildEvidenceLabels,
+  buildOpportunitySummary,
+  canPrescribeWithOpportunity,
+} from "./optimization-opportunity";
 import type {
   OptimizeDelta,
   OptimizeImportCheck,
@@ -23,7 +28,7 @@ import type {
   OptimizeVariant,
   ReviewedOptimizationResponse,
 } from "./optimization-contract";
-import { OPT_POLICY } from "./optimization-contract";
+import { OPT_DEDUPE_POLICY, OPT_POLICY } from "./optimization-contract";
 import {
   buildOptimizationReportJson,
   buildOptimizedSetupArchive,
@@ -368,6 +373,8 @@ function buildMeasuredBody(
     pkg: receipt.pkg,
     resolvedVersion: receipt.resolvedVersion,
   });
+  const opportunity = buildOpportunitySummary(receipt.opportunityMetadata);
+  const evidence = buildEvidenceLabels({ measured: true, importCheck });
   const reviewedOptimization: ReviewedOptimizationResponse = {
     packageReviewed: prescription.packageReviewed,
     versionReviewed: prescription.versionReviewed,
@@ -383,9 +390,16 @@ function buildMeasuredBody(
     delta,
     importCheck,
     reviewedOptimization,
+    opportunity,
+    evidence,
   };
 
-  if (savedBytes > 0 && verified && prescription.eligible) {
+  if (
+    savedBytes > 0 &&
+    verified &&
+    prescription.eligible &&
+    canPrescribeWithOpportunity(opportunity)
+  ) {
     const exactSpec = `${receipt.pkg}@${receipt.resolvedVersion}`;
     const validated = validatePackageSpec(exactSpec, "npm");
     if (
@@ -472,10 +486,26 @@ function validateCachedResult(
 async function runOptimization(
   receiptId: string,
   clientIp: string,
-  deps: OptimizationDeps
+  deps: OptimizationDeps,
+  policy: string = OPT_POLICY
 ): Promise<OptimizeOutcome> {
   if (!isValidReceiptId(receiptId)) {
     return outcome(400, { state: "invalid", message: "Invalid receipt ID." });
+  }
+  if (policy === OPT_DEDUPE_POLICY) {
+    // Disabled by default in V7: no live isolated run verified install +
+    // npm dedupe + dependency consistency + the same import check within the
+    // current optimizer time ceiling. Never read/write opt-omit keys or run a VM.
+    return outcome(409, {
+      state: "unavailable",
+      policy: OPT_DEDUPE_POLICY,
+      reason: "dedupe-disabled",
+      message:
+        "Experimental deduplication is disabled in V7: no live isolated validation of install + npm dedupe + consistency/import checks was run, and the current optimizer time ceiling may not fit it. No starter ZIP is offered for dedupe.",
+    });
+  }
+  if (policy !== OPT_POLICY) {
+    return outcome(400, { state: "invalid", message: "Unsupported optimization policy." });
   }
   const nowFn = deps.now ?? Date.now;
   const nowMs = nowFn();
@@ -861,7 +891,7 @@ function isSameOriginRequest(request: Request): boolean {
 
 async function parseOptimizeBody(
   request: Request
-): Promise<{ ok: true; receiptId: string } | { ok: false }> {
+): Promise<{ ok: true; receiptId: string; policy: string } | { ok: false }> {
   const contentType = request.headers
     .get("content-type")
     ?.split(";")[0]
@@ -923,13 +953,24 @@ async function parseOptimizeBody(
     return { ok: false };
   }
   const keys = Object.keys(parsed);
-  if (keys.length !== 1 || keys[0] !== "receiptId") return { ok: false };
+  const allowed =
+    keys.length === 1 && keys[0] === "receiptId"
+      ? true
+      : keys.length === 2 && keys.includes("receiptId") && keys.includes("policy");
+  if (!allowed) return { ok: false };
   if (!("receiptId" in parsed)) return { ok: false };
   const receiptId = parsed.receiptId;
   if (typeof receiptId !== "string" || !isValidReceiptId(receiptId)) {
     return { ok: false };
   }
-  return { ok: true, receiptId };
+  let policy: string = OPT_POLICY;
+  if ("policy" in parsed) {
+    if (parsed.policy !== OPT_POLICY && parsed.policy !== OPT_DEDUPE_POLICY) {
+      return { ok: false };
+    }
+    policy = parsed.policy;
+  }
+  return { ok: true, receiptId, policy };
 }
 
 export async function handleOptimizeRequest(
@@ -950,7 +991,7 @@ export async function handleOptimizeRequest(
     });
   }
   const clientIp = extractClientIp(request.headers);
-  return runOptimization(parsedBody.receiptId, clientIp, deps);
+  return runOptimization(parsedBody.receiptId, clientIp, deps, parsedBody.policy);
 }
 
 function parseReceiptIdQuery(
@@ -1102,6 +1143,8 @@ export async function handleOptimizeExportRequest(
     resolvedVersion: receipt.resolvedVersion,
   });
   const classification = classifyOptimizeResult(result);
+  const opportunity =
+    result.opportunity ?? buildOpportunitySummary(receipt.opportunityMetadata);
   if (
     !canBuildOptimizedSetup({
       result: {
@@ -1110,20 +1153,25 @@ export async function handleOptimizeExportRequest(
         policy: result.policy,
       },
       prescription,
-    })
+    }) ||
+    !canPrescribeWithOpportunity(opportunity)
   ) {
     const reason =
-      classification.kind !== "verified-reduction"
-        ? "not-verified-reduction"
-        : !prescription.packageReviewed
-          ? "unreviewed-package"
-          : "version-not-reviewed";
+      !canPrescribeWithOpportunity(opportunity)
+        ? "native-risk"
+        : classification.kind !== "verified-reduction"
+          ? "not-verified-reduction"
+          : !prescription.packageReviewed
+            ? "unreviewed-package"
+            : "version-not-reviewed";
     const message =
-      classification.kind !== "verified-reduction"
-        ? `An optimized setup archive is only available for a verified measured reduction (current: ${classification.label}).`
-        : !prescription.packageReviewed
-          ? "This package has not been reviewed for an optimized install prescription. Download the JSON measurement report instead."
-          : "This package version has not been reviewed for an optimized install prescription. Download the JSON measurement report instead.";
+      !canPrescribeWithOpportunity(opportunity)
+        ? "Platform/native-sensitive packages were detected in the installed tree. Omitting optional dependencies can remove platform bindings, so the optimized command and starter archive are suppressed. Download the JSON measurement report instead."
+        : classification.kind !== "verified-reduction"
+          ? `An optimized setup archive is only available for a verified measured reduction (current: ${classification.label}).`
+          : !prescription.packageReviewed
+            ? "This package has not been reviewed for an optimized install prescription. Download the JSON measurement report instead."
+            : "This package version has not been reviewed for an optimized install prescription. Download the JSON measurement report instead.";
     return downloadError(409, {
       state: "ineligible",
       reason,

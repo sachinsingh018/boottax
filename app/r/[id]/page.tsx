@@ -67,16 +67,18 @@ export default async function ReceiptPage({ params }: ReceiptPageProps) {
   if (!receipt) notFound();
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col items-center gap-6 px-4 py-12">
-      <div className="flex w-full max-w-2xl items-center justify-between font-mono text-xs">
-        <Link href="/" className="text-amber-400 hover:underline">
+    <main className="mx-auto flex min-h-screen max-w-3xl flex-col items-center gap-3 px-3 py-4 sm:gap-6 sm:px-4 sm:py-12">
+      <div className="flex w-full max-w-2xl flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-xs">
+        <Link href="/#profiler" className="text-amber-400 hover:underline">
           ← Profile another package
         </Link>
-        <span className="text-zinc-500">PERMANENT RECEIPT #{receipt.id}</span>
+        <span className="text-[11px] text-zinc-400">RECEIPT #{receipt.id}</span>
       </div>
       <ThermalReceipt
         receipt={receipt}
         enableOptimizer={process.env.ENABLE_NPM_OPTIMIZER === "true"}
+        enablePypi={process.env.ENABLE_PYPI_V2 === "true"}
+        enableRuntime={process.env.ENABLE_RUNTIME_TAX === "true"}
       />
     </main>
   );

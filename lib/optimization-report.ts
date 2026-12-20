@@ -12,6 +12,11 @@ import {
   type OptimizeResultClassification,
 } from "./optimization-eligibility";
 import {
+  buildEvidenceLabels,
+  buildOpportunitySummary,
+  canPrescribeWithOpportunity,
+} from "./optimization-opportunity";
+import {
   buildOptimizedZipFilename,
   buildSafePackageSlug,
   buildStoredZip,
@@ -263,6 +268,14 @@ export function buildOptimizationReport(
     resolvedVersion: receipt.resolvedVersion,
   });
   const classification: OptimizeResultClassification = classifyOptimizeResult(result);
+  const opportunity =
+    result.opportunity ?? buildOpportunitySummary(receipt.opportunityMetadata);
+  const evidenceLabels =
+    result.evidence ??
+    buildEvidenceLabels({
+      measured: true,
+      importCheck: validated.importCheck,
+    });
   const review = prescription.eligible
     ? {
         packageReviewed: prescription.packageReviewed,
@@ -330,6 +343,8 @@ export function buildOptimizationReport(
       eligible: false,
     },
     compatibilityCaveats: prescription.caveats,
+    opportunitySummary: opportunity,
+    evidenceLabels,
     evidence: {
       receiptReference: {
         id: receipt.id,
@@ -502,6 +517,13 @@ export function buildOptimizedSetupArchive(
     pkg: receipt.pkg,
     resolvedVersion: receipt.resolvedVersion,
   });
+  const opportunity =
+    result.opportunity ?? buildOpportunitySummary(receipt.opportunityMetadata);
+  if (!canPrescribeWithOpportunity(opportunity)) {
+    throw new Error(
+      "Platform/native-sensitive packages were detected; an optimized setup archive is unsafe and suppressed."
+    );
+  }
   if (
     !canBuildOptimizedSetup({
       result: {
