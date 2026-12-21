@@ -51,7 +51,7 @@ export interface ExploreData {
 }
 
 export const EXPLORE_WINDOW_LIMIT = 100;
-export const EXPLORE_FEED_LIMIT = 200;
+export const EXPLORE_FEED_LIMIT = 1000;
 export const EXPLORE_PAGE_SIZE = 50;
 
 export function mergeRuns(rows: readonly ExploreRow[], byPackage = false) {

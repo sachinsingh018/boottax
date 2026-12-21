@@ -17,7 +17,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const rawOffset = request.nextUrl.searchParams.get("offset");
   const parsedOffset = rawOffset === null ? 0 : Number(rawOffset);
   const offset = Number.isFinite(parsedOffset)
-    ? Math.min(Math.max(0, Math.floor(parsedOffset)), 199)
+    ? Math.min(Math.max(0, Math.floor(parsedOffset)), 999)
     : 0;
 
   try {

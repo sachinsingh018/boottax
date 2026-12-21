@@ -7,7 +7,7 @@ import type { Ecosystem, Receipt } from "./types";
 const CACHE_TTL_SECONDS = 60 * 60 * 24; // 24 hours
 const INFLIGHT_LOCK_TTL_SECONDS = 60; // SET NX EX 60
 const RECENT_FEED_KEY = "recent:receipts";
-const RECENT_FEED_MAX = 200;
+const RECENT_FEED_MAX = 1000;
 
 /** Upstash REST credentials are long opaque strings; anything shorter is a template stub. */
 const MIN_CREDENTIAL_LENGTH = 16;

@@ -11,6 +11,6 @@ describe("Explore receipt pagination", () => {
     expect(mergeRuns([b, a, a, c, { ...a, id: "partial", estimate: true, pkg: "other" }], true)).toEqual([a, c]);
   });
   it("advances by the returned page size", () => { expect(nextExploreOffset(100, 50)).toBe(150); });
-  it("stops at retained feed boundary", () => { expect(nextExploreOffset(175, 50)).toBe(EXPLORE_FEED_LIMIT); });
+  it("stops at retained feed boundary", () => { expect(nextExploreOffset(EXPLORE_FEED_LIMIT - 25, 50)).toBe(EXPLORE_FEED_LIMIT); });
   it("normalizes invalid or negative inputs", () => { expect(nextExploreOffset(-4, -2)).toBe(0); });
 });
