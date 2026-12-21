@@ -11,11 +11,126 @@ const FLOW_META: Record<
   { nodeLabel: string; nodeSub: string }
 > = {
   validate: { nodeLabel: "Validation", nodeSub: "allowlist + registry" },
-  cache: { nodeLabel: "Redis", nodeSub: "24h cache + 30s lock" },
+  cache: { nodeLabel: "Redis", nodeSub: "24h cache + 60s lock" },
   vm: { nodeLabel: "Luxor VM", nodeSub: "disposable microVM" },
   install: { nodeLabel: "Install", nodeSub: "npm / uv + measure" },
   receipt: { nodeLabel: "Receipt", nodeSub: "permanent /r/<id>" },
 };
+
+function PlatformMark({
+  kind,
+  className = "h-4 w-4 shrink-0",
+}: {
+  kind: "validate" | "cache" | "vm" | "install" | "receipt" | "luxor" | "upstash" | "fetch" | "nextjs";
+  className?: string;
+}) {
+  if (kind === "luxor" || kind === "vm") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={className}>
+        <path
+          d="M8 1.5 13.5 4.7v6.6L8 14.5 2.5 11.3V4.7L8 1.5Z"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M2.5 4.7 8 7.9l5.5-3.2M8 7.9v6.6"
+          stroke="currentColor"
+          strokeWidth="1.25"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  if (kind === "upstash" || kind === "cache") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={className}>
+        <ellipse cx="8" cy="4.2" rx="5" ry="1.9" stroke="currentColor" strokeWidth="1.35" />
+        <path
+          d="M3 4.2v3.8c0 1.05 2.24 1.9 5 1.9s5-.85 5-1.9V4.2M3 8v3.8c0 1.05 2.24 1.9 5 1.9s5-.85 5-1.9V8"
+          stroke="currentColor"
+          strokeWidth="1.35"
+        />
+      </svg>
+    );
+  }
+  if (kind === "fetch") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={className}>
+        <circle cx="8" cy="8" r="2.2" fill="currentColor" />
+        <circle cx="3.5" cy="4.5" r="1.2" fill="currentColor" />
+        <circle cx="12.5" cy="4.5" r="1.2" fill="currentColor" />
+        <circle cx="3.5" cy="11.5" r="1.2" fill="currentColor" />
+        <circle cx="12.5" cy="11.5" r="1.2" fill="currentColor" />
+        <path
+          d="m4.5 5.3 2.1 1.6m4.9-1.6-2.1 1.6m-4.9 3.8 2.1-1.6m4.9 1.6-2.1-1.6"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  if (kind === "nextjs") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={className}>
+        <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.35" />
+        <path
+          d="M5.7 10.8V5.2l5.4 7"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="M10.3 5.2v3.3" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (kind === "validate") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={className}>
+        <path
+          d="M8 1.8 13 3.8v3.7c0 3.2-2.1 5.6-5 6.7-2.9-1.1-5-3.5-5-6.7V3.8l5-2Z"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinejoin="round"
+        />
+        <path
+          d="m5.8 8 1.5 1.5 3-3"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  if (kind === "install") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={className}>
+        <rect x="2.2" y="2.8" width="11.6" height="10.4" rx="1.6" stroke="currentColor" strokeWidth="1.35" />
+        <path
+          d="M5 6.5 7 8 5 9.5M8.2 9.5H11"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={className}>
+      <path
+        d="M3.5 2.5h9v11l-1.5-1-1.5 1-1.5-1-1.5 1-1.5-1-1.5 1v-11Z"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinejoin="round"
+      />
+      <path d="M5.5 6h5M5.5 8.5h3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 function FlowConnector() {
   return (
@@ -147,11 +262,17 @@ export function ArchitectureTab() {
                       />
                     </span>
                     <span
-                      className={`mt-1 block break-words font-mono text-xs font-bold ${
+                      className={`mt-1 flex items-center gap-1.5 break-words font-mono text-xs font-bold ${
                         isSelected ? "text-amber-200" : "text-zinc-100"
                       }`}
                     >
-                      {meta.nodeLabel}
+                      <PlatformMark
+                        kind={stage.id}
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          isSelected ? "text-amber-300" : "text-zinc-400"
+                        }`}
+                      />
+                      <span>{meta.nodeLabel}</span>
                     </span>
                     <span className="mt-0.5 block text-[10px] leading-snug text-zinc-400">
                       {meta.nodeSub}
@@ -206,9 +327,11 @@ export function ArchitectureTab() {
             </div>
           )}
 
-          <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-zinc-400">
-            Source: {active.sourceHints.join(" · ")}
-          </p>
+          {active.sourceHints.length > 0 && (
+            <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-zinc-400">
+              Source: {active.sourceHints.join(" · ")}
+            </p>
+          )}
         </article>
       </section>
 
@@ -296,11 +419,11 @@ export function ArchitectureTab() {
           </div>
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm leading-relaxed text-zinc-300">
             <h3 className="font-mono text-xs uppercase tracking-wider text-amber-300">
-              24h cache and 30s lock
+              24h cache and 60s lock
             </h3>
             <p className="mt-2">
               Version-pinned results stay in Redis for 24 hours. An uncached run
-              takes a 30-second singleflight lease; other visitors join that
+              takes a 60-second singleflight lease; other visitors join that
               existing run instead of starting a second VM. Retrieval time and
               original cold install time are shown separately.
             </p>
@@ -339,8 +462,9 @@ export function ArchitectureTab() {
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
-            <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">
-              Luxor
+            <h3 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">
+              <PlatformMark kind="luxor" className="h-4 w-4 text-amber-400" />
+              <span>Luxor</span>
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-zinc-300">
               Ephemeral Linux microVM for every uncached install, destroyed
@@ -348,24 +472,27 @@ export function ArchitectureTab() {
             </p>
           </div>
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
-            <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">
-              Upstash Redis
+            <h3 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">
+              <PlatformMark kind="upstash" className="h-4 w-4 text-emerald-400" />
+              <span>Upstash Redis</span>
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-zinc-300">
-              24h receipt cache, 30s singleflight lock and request rate limits.
+              24h receipt cache, 60s singleflight lock and request rate limits.
             </p>
           </div>
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
-            <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">
-              Fetch.ai · ASI:One
+            <h3 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">
+              <PlatformMark kind="fetch" className="h-4 w-4 text-amber-300" />
+              <span>Fetch.ai · ASI:One</span>
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-zinc-300">
               Chat interface for profiling and read-only package comparisons.
             </p>
           </div>
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
-            <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">
-              Next.js App Router
+            <h3 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">
+              <PlatformMark kind="nextjs" className="h-4 w-4 text-zinc-100" />
+              <span>Next.js App Router</span>
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-zinc-300">
               Server-rendered receipts, streaming profile events and the
