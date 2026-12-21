@@ -121,37 +121,6 @@ function DiscordMark() {
   );
 }
 
-interface CommunityLink {
-  label: string;
-  href: string;
-}
-
-const REDDIT_COMMUNITIES: readonly CommunityLink[] = [
-  { label: "r/mcp", href: "https://www.reddit.com/r/mcp/" },
-  { label: "r/SideProject", href: "https://www.reddit.com/r/SideProject/" },
-  { label: "r/webdev", href: "https://www.reddit.com/r/webdev/" },
-  { label: "r/sideprojects", href: "https://www.reddit.com/r/sideprojects/" },
-] as const;
-
-const DISCORD_COMMUNITIES: readonly CommunityLink[] = [
-  {
-    label: "Model Context Protocol",
-    href: "https://discord.com/servers/1312302100125843476",
-  },
-  {
-    label: "Developers",
-    href: "https://discord.com/servers/1369636126096097300",
-  },
-  {
-    label: "UBITS.TECH",
-    href: "https://discord.com/servers/ubitstech-1393015499243388948",
-  },
-  {
-    label: "Hack2skill",
-    href: "https://discord.com/servers/hack2skill-900275142217830402",
-  },
-] as const;
-
 export function BuiltInPublic({
   enableOptimizer: _enableOptimizer,
   enableRuntime: _enableRuntime,
@@ -181,20 +150,15 @@ export function BuiltInPublic({
             <DiscordMark />
             <span>Discord</span>
           </span>
-          <a
-            href="https://dev.to/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900/70 px-1.5 py-0.5 transition-colors hover:border-zinc-700 hover:text-white"
-          >
+          <span className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900/70 px-1.5 py-0.5">
             <DevToMark />
             <span>DEV.to</span>
-          </a>
+          </span>
         </div>
       </div>
 
       <p className="mt-0.5 text-xs text-zinc-400">
-        Shaped by developer feedback on Reddit, Discord and DEV.to.
+        From developer feedback to shipped features.
       </p>
 
       <div className="mt-2.5 overflow-hidden rounded-md border border-zinc-800 bg-zinc-900/50">
@@ -287,42 +251,17 @@ export function BuiltInPublic({
             );
           })}
         </ol>
-        <div className="space-y-1.5 border-t border-zinc-800/80 bg-zinc-950/30 px-3 py-2 text-[11px]">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-              <RedditMark />
-              <span>Reddit:</span>
-            </span>
-            {REDDIT_COMMUNITIES.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono text-amber-400/90 hover:text-amber-300 hover:underline"
-              >
-                {item.label}
-              </a>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-              <DiscordMark />
-              <span>Discord:</span>
-            </span>
-            {DISCORD_COMMUNITIES.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono text-amber-400/90 hover:text-amber-300 hover:underline"
-              >
-                {item.label}
-              </a>
-            ))}
-          </div>
-        </div>
+        <p className="border-t border-zinc-800/80 bg-zinc-950/30 px-3 py-2 text-[11px] leading-relaxed text-zinc-400">
+          Early users, feedback and package runs came from Reddit (
+          <span className="font-mono text-zinc-300">
+            r/mcp, r/SideProject, r/webdev, r/sideprojects
+          </span>
+          ), Discord (
+          <span className="font-mono text-zinc-300">
+            Model Context Protocol, Developers, UBITS.TECH, Hack2skill
+          </span>
+          ) and <span className="font-mono text-zinc-300">DEV.to</span>.
+        </p>
       </div>
     </section>
   );
