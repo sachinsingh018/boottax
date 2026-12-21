@@ -155,7 +155,7 @@ export function BootTaxShell({
 
   const hero = (
     <div className="flex max-w-[620px] flex-col gap-2 sm:gap-4">
-      <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.22em] text-amber-400">
+      <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] sm:tracking-[0.2em] text-amber-400">
         <span
           aria-hidden="true"
           className="h-1.5 w-1.5 rounded-full bg-amber-400"
@@ -169,7 +169,7 @@ export function BootTaxShell({
       <p className="max-w-lg text-[15px] leading-snug sm:leading-relaxed text-zinc-300 sm:text-[17px]">
         Check disk usage and install scripts. Find lighter alternatives before you install.
       </p>
-      <div className="flex flex-wrap items-center gap-2 pt-0.5 font-mono text-xs">
+      <div className="flex flex-wrap items-center gap-2 pt-0.5 font-mono text-[13px]">
         <button
           type="button"
           onClick={() => selectTab("explore")}

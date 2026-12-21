@@ -140,12 +140,12 @@ export function BuiltInPublic({
       className="mt-4 border-t border-zinc-800 pt-3 text-sm text-zinc-300"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={headingId} className="font-semibold text-white">
+        <h2 id={headingId} className="text-base font-semibold text-white">
           Built in public
         </h2>
         <div
           aria-label="Feedback platforms"
-          className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-zinc-300"
+          className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-zinc-300"
         >
           <span className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900/70 px-1.5 py-0.5">
             <RedditMark />
@@ -167,7 +167,7 @@ export function BuiltInPublic({
         </div>
       </div>
 
-      <p className="mt-0.5 text-xs text-zinc-400">
+      <p className="mt-0.5 text-[13px] text-zinc-400">
         Tested by developers on Reddit, Discord and DEV.to: their critiques directly shaped shipped features.
       </p>
 
@@ -203,10 +203,10 @@ export function BuiltInPublic({
                     <span className="relative z-10 h-2 w-2 rounded-full bg-amber-400/85 ring-2 ring-amber-400/20" />
                   </span>
 
-                  <span className="font-mono text-[11px] font-semibold tabular-nums text-amber-400">
+                  <span className="font-mono text-xs font-semibold tabular-nums text-amber-400">
                     {chapter.number}
                   </span>
-                  <span className="min-w-0 flex-1 text-xs font-medium text-zinc-100">
+                  <span className="min-w-0 flex-1 text-[13px] font-medium text-zinc-100">
                     {chapter.title}
                   </span>
 
@@ -233,7 +233,7 @@ export function BuiltInPublic({
                     id={panelId}
                     role="region"
                     aria-labelledby={buttonId}
-                    className="relative border-t border-zinc-800/70 bg-zinc-950/40 px-3 py-2.5 pl-8 text-xs leading-relaxed"
+                    className="relative border-t border-zinc-800/70 bg-zinc-950/40 px-3 py-2.5 pl-8 text-[13px] leading-relaxed"
                   >
                     {!isLast && (
                       <span
@@ -241,17 +241,17 @@ export function BuiltInPublic({
                         className="absolute top-0 bottom-0 left-[17.5px] w-px bg-zinc-700/80"
                       />
                     )}
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
                       {chapter.originLabel}
                     </p>
                     <p className="mt-0.5 text-zinc-300">{chapter.origin}</p>
-                    <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-amber-400/90">
+                    <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-amber-400/90">
                       What we shipped
                     </p>
                     <p className="mt-0.5 text-zinc-200">{chapter.shipped}</p>
                     <Link
                       href={chapter.href}
-                      className="mt-2 inline-flex min-h-9 items-center font-mono text-[11px] text-amber-400 hover:underline"
+                      className="mt-2 inline-flex min-h-9 items-center font-mono text-xs text-amber-400 hover:underline"
                     >
                       {chapter.linkLabel} →
                     </Link>
@@ -261,7 +261,7 @@ export function BuiltInPublic({
             );
           })}
         </ol>
-        <div className="border-t border-zinc-800/80 bg-zinc-950/30 px-3 py-2 text-[11px] leading-relaxed text-zinc-400">
+        <div className="border-t border-zinc-800/80 bg-zinc-950/30 px-3 py-2.5 text-xs leading-relaxed text-zinc-400">
           <p>
             Over 200 live test runs from developers across Reddit (
             <span className="font-mono text-zinc-300">
@@ -278,7 +278,7 @@ export function BuiltInPublic({
               <button
                 type="button"
                 onClick={onExplore}
-                className="inline-flex min-h-9 cursor-pointer items-center font-mono text-[11px] text-amber-400 hover:underline focus-visible:outline-2 focus-visible:outline-amber-400"
+                className="inline-flex min-h-9 cursor-pointer items-center font-mono text-xs text-amber-400 hover:underline focus-visible:outline-2 focus-visible:outline-amber-400"
               >
                 Browse recent runs in Explore →
               </button>
@@ -287,7 +287,7 @@ export function BuiltInPublic({
               href={DEV_TO_POST_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-9 items-center font-mono text-[11px] text-amber-400 hover:underline focus-visible:outline-2 focus-visible:outline-amber-400"
+              className="inline-flex min-h-9 items-center font-mono text-xs text-amber-400 hover:underline focus-visible:outline-2 focus-visible:outline-amber-400"
             >
               Read DEV.to discussion &amp; real-world use cases ↗
             </a>

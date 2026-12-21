@@ -590,13 +590,13 @@ export function GameTeaser({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-amber-400">
+          <p className="font-mono text-xs uppercase tracking-[0.16em] text-amber-400">
             Play · {GAME_ROUND_COUNT} rounds
           </p>
-          <h2 className="mt-1 text-sm font-semibold text-zinc-100">
+          <h2 className="mt-1 text-base font-semibold text-zinc-100">
             Guess the BootTax
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+          <p className="mt-1 text-[13px] leading-relaxed text-zinc-400">
             Pick the heavier install. Each round reveals the real disk usage.
             {exploreData.storage === "unavailable"
               ? " The receipt feed is unavailable right now."

@@ -516,7 +516,7 @@ export function ProfileClient({
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="boottax-package-input"
-                className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-300"
+                className="font-mono text-xs uppercase tracking-[0.16em] text-zinc-300"
               >
                 Package or command
                 <span className="ml-2 inline-block normal-case tracking-normal text-zinc-400">
@@ -582,7 +582,7 @@ export function ProfileClient({
             </div>
 
             <div id="primary-examples" className={`${moreOpen ? "flex" : "hidden"} flex-wrap items-center gap-1.5 sm:flex`}>
-              <span className="mr-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-400">
+              <span className="mr-0.5 font-mono text-xs uppercase tracking-[0.14em] text-zinc-400">
                 Examples
               </span>
               {activePrimaryDemos.map((demo) => (
@@ -634,10 +634,10 @@ export function ProfileClient({
           {filteredFeatured.length > 0 && (
             <div id="featured-examples" className={`${moreOpen ? "flex" : "hidden"} flex-col gap-2 sm:flex`}>
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
+                <span className="font-mono text-xs uppercase tracking-[0.16em] text-zinc-400">
                   Compare alternatives
                 </span>
-                <span className="text-xs text-zinc-400">
+                <span className="text-[13px] text-zinc-400">
                   Profiles the first package and checks saved alternatives.
                 </span>
               </div>
@@ -653,7 +653,7 @@ export function ProfileClient({
                       })
                     }
                     title={`Profile ${item.base}, then show alternatives such as ${item.target}`}
-                    className="min-h-11 cursor-pointer rounded-md border border-zinc-700 bg-zinc-900/60 px-2.5 py-2 font-mono text-[11px] text-zinc-200 transition-[border-color,background-color,transform] duration-150 hover:-translate-y-px hover:border-amber-400/70 hover:text-amber-100 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="min-h-11 cursor-pointer rounded-md border border-zinc-700 bg-zinc-900/60 px-2.5 py-2 font-mono text-xs text-zinc-200 transition-[border-color,background-color,transform] duration-150 hover:-translate-y-px hover:border-amber-400/70 hover:text-amber-100 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {item.base}
                     <span aria-hidden="true" className="text-amber-400">
