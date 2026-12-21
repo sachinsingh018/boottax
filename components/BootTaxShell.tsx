@@ -179,6 +179,15 @@ export function BootTaxShell({
           <span>200+ clean-room runs measured</span>
           <span className="text-amber-400">· Explore →</span>
         </button>
+        <a
+          href="https://dev.to/sachinsingh018/what-if-npm-install-gave-you-a-receipt-1nai"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900/70 px-2.5 py-1 text-zinc-200 transition hover:border-amber-400/60 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-400"
+        >
+          <span>DEV.to discussion &amp; use cases</span>
+          <span aria-hidden="true" className="text-amber-400">↗</span>
+        </a>
       </div>
     </div>
   );

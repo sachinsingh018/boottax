@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 
+const DEV_TO_POST_URL =
+  "https://dev.to/sachinsingh018/what-if-npm-install-gave-you-a-receipt-1nai";
+
 interface BuiltInPublicProps {
   enableOptimizer?: boolean;
   enableRuntime?: boolean;
@@ -152,10 +155,15 @@ export function BuiltInPublic({
             <DiscordMark />
             <span>Discord</span>
           </span>
-          <span className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900/70 px-1.5 py-0.5">
+          <a
+            href={DEV_TO_POST_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900/70 px-1.5 py-0.5 transition-colors hover:border-zinc-700 hover:text-white"
+          >
             <DevToMark />
             <span>DEV.to</span>
-          </span>
+          </a>
         </div>
       </div>
 
@@ -265,15 +273,25 @@ export function BuiltInPublic({
             </span>
             ) and <span className="font-mono text-zinc-300">DEV.to</span>.
           </p>
-          {onExplore && (
-            <button
-              type="button"
-              onClick={onExplore}
-              className="mt-1.5 inline-flex min-h-9 cursor-pointer items-center font-mono text-[11px] text-amber-400 hover:underline focus-visible:outline-2 focus-visible:outline-amber-400"
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+            {onExplore && (
+              <button
+                type="button"
+                onClick={onExplore}
+                className="inline-flex min-h-9 cursor-pointer items-center font-mono text-[11px] text-amber-400 hover:underline focus-visible:outline-2 focus-visible:outline-amber-400"
+              >
+                Browse recent runs in Explore →
+              </button>
+            )}
+            <a
+              href={DEV_TO_POST_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-9 items-center font-mono text-[11px] text-amber-400 hover:underline focus-visible:outline-2 focus-visible:outline-amber-400"
             >
-              Browse recent runs in Explore →
-            </button>
-          )}
+              Read DEV.to discussion &amp; real-world use cases ↗
+            </a>
+          </div>
         </div>
       </div>
     </section>
