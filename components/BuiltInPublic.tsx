@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 interface BuiltInPublicProps {
   enableOptimizer?: boolean;
   enableRuntime?: boolean;
+  onExplore?: () => void;
 }
 
 interface EvolutionChapter {
@@ -124,6 +125,7 @@ function DiscordMark() {
 export function BuiltInPublic({
   enableOptimizer: _enableOptimizer,
   enableRuntime: _enableRuntime,
+  onExplore,
 }: BuiltInPublicProps) {
   const headingId = useId();
   const baseId = useId();
@@ -251,17 +253,28 @@ export function BuiltInPublic({
             );
           })}
         </ol>
-        <p className="border-t border-zinc-800/80 bg-zinc-950/30 px-3 py-2 text-[11px] leading-relaxed text-zinc-400">
-          Early users, feedback and package runs came from Reddit (
-          <span className="font-mono text-zinc-300">
-            r/mcp, r/SideProject, r/webdev, r/sideprojects
-          </span>
-          ), Discord (
-          <span className="font-mono text-zinc-300">
-            Model Context Protocol, Developers, UBITS.TECH, Hack2skill
-          </span>
-          ) and <span className="font-mono text-zinc-300">DEV.to</span>.
-        </p>
+        <div className="border-t border-zinc-800/80 bg-zinc-950/30 px-3 py-2 text-[11px] leading-relaxed text-zinc-400">
+          <p>
+            Over 200 clean-room package runs so far from Reddit (
+            <span className="font-mono text-zinc-300">
+              r/mcp, r/SideProject, r/webdev, r/sideprojects
+            </span>
+            ), Discord (
+            <span className="font-mono text-zinc-300">
+              Model Context Protocol, Developers, UBITS.TECH, Hack2skill
+            </span>
+            ) and <span className="font-mono text-zinc-300">DEV.to</span>.
+          </p>
+          {onExplore && (
+            <button
+              type="button"
+              onClick={onExplore}
+              className="mt-1.5 inline-flex min-h-9 cursor-pointer items-center font-mono text-[11px] text-amber-400 hover:underline focus-visible:outline-2 focus-visible:outline-amber-400"
+            >
+              Browse recent runs in Explore →
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );

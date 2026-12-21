@@ -41,6 +41,7 @@ interface ProfileClientProps {
   hero?: ReactNode;
   onVmActivityChange?: (active: boolean) => void;
   belowControls?: ReactNode;
+  onExplore?: () => void;
 }
 
 const PRIMARY_DEMOS = [
@@ -95,6 +96,7 @@ export function ProfileClient({
   hero,
   onVmActivityChange,
   belowControls,
+  onExplore,
 }: ProfileClientProps) {
   const [ecosystem, setEcosystem] = useState<Ecosystem>(
     initialReceipt?.ecosystem === "pypi" && enablePypi ? "pypi" : "npm"
@@ -722,6 +724,7 @@ export function ProfileClient({
             <BuiltInPublic
               enableOptimizer={enableOptimizer}
               enableRuntime={enableRuntime}
+              onExplore={onExplore}
             />
           </div>
         </div>
@@ -869,6 +872,7 @@ export function ProfileClient({
           <BuiltInPublic
             enableOptimizer={enableOptimizer}
             enableRuntime={enableRuntime}
+            onExplore={onExplore}
           />
         </div>
       </div>

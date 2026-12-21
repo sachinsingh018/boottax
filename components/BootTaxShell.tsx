@@ -169,6 +169,17 @@ export function BootTaxShell({
       <p className="max-w-lg text-[15px] leading-snug sm:leading-relaxed text-zinc-300 sm:text-[17px]">
         Check disk usage and install scripts. Find lighter alternatives before you install.
       </p>
+      <div className="flex flex-wrap items-center gap-2 pt-0.5 font-mono text-xs">
+        <button
+          type="button"
+          onClick={() => selectTab("explore")}
+          className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-amber-200 transition hover:border-amber-400/60 hover:bg-amber-400/15 focus-visible:outline-2 focus-visible:outline-amber-400"
+        >
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          <span>200+ clean-room runs measured</span>
+          <span className="text-amber-400">· Explore →</span>
+        </button>
+      </div>
     </div>
   );
 
@@ -237,6 +248,7 @@ export function BootTaxShell({
               enableRuntime={enableRuntime}
               hero={hero}
               onVmActivityChange={setVmActive}
+              onExplore={() => selectTab("explore")}
               belowControls={
                 <GameTeaser
                   exploreData={exploreData}
