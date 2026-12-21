@@ -262,6 +262,11 @@ export function ThermalReceipt({
   const hookCount = installHooks.length;
   const hooksAtCap = hookCount >= 25;
   const metadataOnlyScript = receipt.hasInstallScripts && hookCount === 0;
+  const caBundles = Array.isArray(receipt.caBundles) ? receipt.caBundles : [];
+  const caBundleCount = caBundles.length;
+  const hookEndpoints = (receipt.hookNetwork?.hooks ?? []).flatMap((h) => h.endpoints ?? []);
+  const egressHosts = Array.isArray(receipt.egressHosts) ? receipt.egressHosts : [];
+  const observedNetworkTargets = Array.from(new Set([...hookEndpoints, ...egressHosts]));
   const heaviestDeps = Array.isArray(receipt.topHeavyDeps)
     ? receipt.topHeavyDeps.slice(0, 5)
     : [];
@@ -649,6 +654,37 @@ export function ThermalReceipt({
               {hookSummary}
             </p>
           )}
+          {!isPartial && (observedNetworkTargets.length > 0 || receipt.hookNetwork) && (
+            <p className="mt-2 border-t border-dotted border-zinc-300 pt-2 text-[11px] leading-relaxed text-zinc-700">
+              <span className="font-bold uppercase tracking-wider text-[#18181B]">
+                Install network:
+              </span>{" "}
+              {observedNetworkTargets.length > 0 ? (
+                <>
+                  {observedNetworkTargets.length} target
+                  {observedNetworkTargets.length === 1 ? "" : "s"} observed (
+                  <code className="break-all">{observedNetworkTargets[0]}</code>
+                  {observedNetworkTargets.length > 1 ? "…" : ""}).
+                </>
+              ) : (
+                "No hook TCP connections observed."
+              )}
+            </p>
+          )}
+          {!isPartial && caBundleCount > 0 && (
+            <p className="mt-2 border-t border-dotted border-zinc-300 pt-2 text-[11px] leading-relaxed text-amber-950">
+              <span className="font-bold uppercase tracking-wider">
+                Bundled CA trust store{caBundleCount === 1 ? "" : "s"}:
+              </span>{" "}
+              {caBundleCount === 1 ? (
+                <code className="break-all">{caBundles[0]}</code>
+              ) : (
+                <>
+                  {caBundleCount} on disk (<code className="break-all">{caBundles[0]}</code>…)
+                </>
+              )}
+            </p>
+          )}
         </section>
 
         {insightDep && (
@@ -738,9 +774,20 @@ export function ThermalReceipt({
           )}
         </section>
           </details>
-          {(!isPartial && !compact || hookCount > 0) && (
+          {(!isPartial && !compact || hookCount > 0 || caBundleCount > 0) && (
             <details name={group}>
-              <summary>Security &amp; hooks <small>{receipt.hookNetwork?.hooks.some(h => h.endpoints.length) ? "TCP observed" : hookCount ? hookCount + " detected" : "Network audit"}</small></summary>
+              <summary>
+                Security &amp; hooks{" "}
+                <small>
+                  {receipt.hookNetwork?.hooks.some(h => h.endpoints.length)
+                    ? "TCP observed"
+                    : hookCount
+                      ? hookCount + " detected"
+                      : caBundleCount > 0
+                        ? `${caBundleCount} CA store${caBundleCount === 1 ? "" : "s"}`
+                        : "Network audit"}
+                </small>
+              </summary>
         {/* 5. Install hooks audit */}
         {hookCount > 0 && (
           <section className="mt-5">
@@ -776,6 +823,23 @@ export function ThermalReceipt({
         )}
 
         {!isPartial && !compact && <InstallNetwork receipt={receipt} />}
+        {caBundleCount > 0 && (
+          <section className="mt-4">
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-amber-950">
+              Bundled CA trust stores
+            </h3>
+            <p className="mt-1 text-[11px] leading-relaxed text-zinc-700">
+              Shipped its own certificate store on disk, separate from the OS trust store.
+            </p>
+            <ul className="mt-2 flex flex-col gap-1">
+              {caBundles.map((bundlePath) => (
+                <li key={bundlePath} className="border border-amber-300 bg-amber-50/70 px-2 py-1">
+                  <code className="break-all text-[11px] text-zinc-900">{bundlePath}</code>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
             </details>
           )}
           {!isPartial && provenance !== "previous" && <PackageActions item={receipt} group={group} />}

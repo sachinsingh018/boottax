@@ -517,6 +517,9 @@ async function runProfilePipeline(
         installHooks: raw.installHooks,
         hasInstallScripts,
         egressHosts: raw.egressHosts,
+        ...(raw.caBundles && raw.caBundles.length > 0
+          ? { caBundles: raw.caBundles }
+          : {}),
         ...(raw.hookNetwork ? { hookNetwork: raw.hookNetwork } : {}),
         ...(raw.opportunityMetadata
           ? { opportunityMetadata: raw.opportunityMetadata }

@@ -20,6 +20,7 @@ export interface ExploreRow {
   depCount: number;
   installMs?: number;
   hasInstallScripts?: boolean;
+  hookCount?: number;
   estimate?: boolean;
 }
 
@@ -230,8 +231,19 @@ export function buildExploreData(
     };
   }
 
+  const hookCountById = new Map<string, number>();
+  for (const receipt of receipts) {
+    if (Array.isArray(receipt.installHooks)) {
+      hookCountById.set(receipt.id, receipt.installHooks.length);
+    }
+  }
+  const withHookCount = (row: ExploreRow): ExploreRow => {
+    const hc = hookCountById.get(row.id);
+    return typeof hc === "number" ? { ...row, hookCount: hc } : row;
+  };
+
   const latestEvidence = dedupeLatestMeasured(receipts);
-  const latest = latestEvidence.map(toRow);
+  const latest = latestEvidence.map((ev) => withHookCount(toRow(ev)));
   const heaviest = [...latest]
     .sort(
       (a, b) =>
@@ -251,10 +263,10 @@ export function buildExploreData(
     if (receipt.status === "TIMED_OUT_HEAVY" && /^[a-zA-Z0-9_-]{8,24}$/.test(receipt.id)
         && Number.isFinite(Date.parse(receipt.createdAt))) {
       const { id, ecosystem, pkg, resolvedVersion, createdAt, diskBytes, depCount } = receipt;
-      return [{ id, ecosystem, pkg, resolvedVersion, createdAt, diskBytes, depCount, estimate: true }];
+      return [{ id, ecosystem, pkg, resolvedVersion, createdAt, diskBytes, depCount, hookCount: Array.isArray(receipt.installHooks) ? receipt.installHooks.length : 0, estimate: true }];
     }
     const evidence = toCompactEvidence(receipt);
-    return evidence.ok ? [toRow(evidence.value)] : [];
+    return evidence.ok ? [withHookCount(toRow(evidence.value))] : [];
   }).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 
   const comparisons: ExploreComparison[] = CURATED_PAIRS.map((pair) => {

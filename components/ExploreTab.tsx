@@ -451,6 +451,26 @@ export function ExploreTab({ data }: { data: ExploreData }) {
                                 : "—"}
                             </dd>
                           </div>
+                          <div>
+                            <dt className="text-[9px] uppercase tracking-widest text-zinc-500">
+                              Hooks
+                            </dt>
+                            <dd
+                              className={`text-sm font-semibold tabular-nums ${
+                                (row.hookCount ?? 0) > 0
+                                  ? "text-rose-300"
+                                  : row.hasInstallScripts
+                                    ? "text-amber-300"
+                                    : "text-zinc-400"
+                              }`}
+                            >
+                              {(row.hookCount ?? 0) > 0
+                                ? row.hookCount
+                                : row.hasInstallScripts
+                                  ? "Flagged"
+                                  : 0}
+                            </dd>
+                          </div>
                         </dl>
                       </div>
 

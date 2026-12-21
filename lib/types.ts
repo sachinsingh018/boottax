@@ -119,6 +119,8 @@ export interface Receipt {
   /** v2: Unique remote hosts or IP:port targets contacted during install under strace/tcpdump. */
   egressHosts: string[];
   hookNetwork?: HookNetwork;
+  /** Bundled CA certificate trust stores detected inside the installed tree. */
+  caBundles?: string[];
   /** Optional verified metadata for the same-package optimizer opportunity summary. */
   opportunityMetadata?: OpportunityMetadata;
   /** Optional disk accounting breakdown; primary diskBytes remains unchanged. */

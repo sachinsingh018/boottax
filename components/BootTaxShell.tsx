@@ -27,6 +27,76 @@ function tabFromHash(hash: string): TabId {
   return "profiler";
 }
 
+function NavIcon({ id, active }: { id: TabId; active: boolean }) {
+  const cls = `hidden h-3.5 w-3.5 shrink-0 sm:inline-block ${
+    active ? "text-amber-300" : "text-zinc-400 group-hover:text-zinc-200"
+  }`;
+  if (id === "profiler") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={cls}>
+        <path
+          d="M3.5 2.5h9v11l-1.5-1-1.5 1-1.5-1-1.5 1-1.5-1-1.5 1v-11Z"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M5.5 6h5M5.5 8.5h3.5"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  if (id === "under-the-hood") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={cls}>
+        <rect
+          x="2"
+          y="3"
+          width="12"
+          height="10"
+          rx="1.5"
+          stroke="currentColor"
+          strokeWidth="1.4"
+        />
+        <path
+          d="M4.5 6.5 6.5 8l-2 1.5M8 9.5h3"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  if (id === "explore") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={cls}>
+        <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.4" />
+        <path
+          d="m10.3 5.7-1.4 3.5-3.2 1.1 1.4-3.5 3.2-1.1Z"
+          stroke="currentColor"
+          strokeWidth="1.3"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={cls}>
+      <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.4" />
+      <path
+        d="M6.7 5.7 10.6 8l-3.9 2.3V5.7Z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 interface BootTaxShellProps {
   initialReceipt?: Receipt | null;
   initialProvenance?: ReceiptProvenance;
@@ -125,7 +195,10 @@ export function BootTaxShell({
               BootTax
             </button>
 
-            <nav aria-label="Views" className="flex flex-wrap items-center gap-1">
+            <nav
+              aria-label="Views"
+              className="flex flex-wrap items-center divide-x divide-zinc-800 overflow-hidden rounded-md border border-zinc-800 bg-zinc-900/60"
+            >
               {TABS.map((tab) => {
                 const selected = activeTab === tab.id;
                 return (
@@ -134,13 +207,14 @@ export function BootTaxShell({
                     type="button"
                     aria-current={selected ? "page" : undefined}
                     onClick={() => selectTab(tab.id)}
-                    className={`min-h-11 cursor-pointer rounded-md px-2 py-2 font-sans text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 sm:px-3 sm:text-sm ${
+                    className={`group inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-2.5 py-2 font-sans text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-amber-400 sm:px-3.5 sm:text-sm ${
                       selected
-                        ? "bg-zinc-800 text-amber-300"
-                        : "text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100"
+                        ? "bg-zinc-800/95 text-amber-300"
+                        : "text-zinc-300 hover:bg-zinc-800/40 hover:text-zinc-100"
                     }`}
                   >
-                    {tab.label}
+                    <NavIcon id={tab.id} active={selected} />
+                    <span>{tab.label}</span>
                   </button>
                 );
               })}

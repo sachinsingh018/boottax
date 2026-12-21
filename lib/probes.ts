@@ -33,6 +33,7 @@ export interface RawProbeMetrics {
   installHooks: InstallHook[];
   egressHosts: string[];
   hookNetwork?: HookNetwork;
+  caBundles?: string[];
   opportunityMetadata?: OpportunityMetadata;
   diskAccounting?: DiskAccounting;
 }
@@ -55,6 +56,8 @@ const MAX_HOOKS = 25;
 const MAX_HEAVY_DEPS = 5;
 const MAX_EGRESS_HOSTS = 20;
 const HOOK_COMMAND_MAX = 160;
+const MAX_CA_BUNDLES = 10;
+const CA_BUNDLE_PATH_MAX = 160;
 
 /**
  * Tokens are interpolated into single-quoted guest shell positions, so the
@@ -363,6 +366,36 @@ export function buildNpmProbeScript(
     "} catch {}",
     "",
     ...(observeNodeHooks ? [HOOK_COLLECT] : []),
+    "const CA_BUNDLE_NAMES = new Set(['cacert.pem','cacerts.pem','ca-bundle.crt','ca-certificates.crt','ca-bundle.pem','roots.pem','root_certs.pem','cert.pem','certs.pem']);",
+    "const caBundleSet = new Set();",
+    "function walkCaBundles(dir, relPrefix) {",
+    "  let ents;",
+    "  try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }",
+    "  for (const ent of ents) {",
+    "    if (caBundleSet.size >= 10) return;",
+    "    const full = path.join(dir, ent.name);",
+    "    const rel = relPrefix ? `${relPrefix}/${ent.name}` : ent.name;",
+    "    if (ent.isSymbolicLink()) continue;",
+    "    if (ent.isDirectory()) { walkCaBundles(full, rel); continue; }",
+    "    if (!ent.isFile()) continue;",
+    "    const lower = ent.name.toLowerCase();",
+    "    if (CA_BUNDLE_NAMES.has(lower)) { caBundleSet.add(rel); continue; }",
+    "    if (lower.endsWith('.pem') || lower.endsWith('.crt')) {",
+    "      try {",
+    "        const st = fs.statSync(full);",
+    "        if (st.size >= 10000) {",
+    "          const txt = fs.readFileSync(full, 'utf8');",
+    "          const first = txt.indexOf('-----BEGIN CERTIFICATE-----');",
+    "          if (first !== -1 && txt.indexOf('-----BEGIN CERTIFICATE-----', first + 27) !== -1) {",
+    "            caBundleSet.add(rel);",
+    "          }",
+    "        }",
+    "      } catch {}",
+    "    }",
+    "  }",
+    "}",
+    "walkCaBundles('node_modules', '');",
+    "const caBundles = Array.from(caBundleSet).sort().slice(0, 10);",
     "const payload = {",
     ...(observeNodeHooks ? ["  hookEvents,"] : []),
     "  resolvedVersion,",
@@ -374,6 +407,7 @@ export function buildNpmProbeScript(
     "  topHeavyDeps,",
     "  installHooks: hooks,",
     "  egressHosts: Array.from(egressSet),",
+    "  caBundles,",
     "  opportunityMetadata,",
     "  diskAccounting: {",
     "    apparentBytes: diskBytes,",
@@ -582,6 +616,29 @@ export function buildPypiProbeScript(
     "        if len(seen) >= 20:",
     "            break",
     "",
+    "ca_bundle_names = {'cacert.pem', 'cacerts.pem', 'ca-bundle.crt', 'ca-certificates.crt', 'ca-bundle.pem', 'roots.pem', 'root_certs.pem', 'cert.pem', 'certs.pem'}",
+    "ca_bundles = []",
+    "sp_root = pathlib.Path(site_packages)",
+    "for root_dir, _, filenames in os.walk(site_packages, followlinks=False):",
+    "    for fn in filenames:",
+    "        p = pathlib.Path(root_dir) / fn",
+    "        if p.is_symlink():",
+    "            continue",
+    "        lower = fn.lower()",
+    "        matched = lower in ca_bundle_names",
+    "        if not matched and (lower.endswith('.pem') or lower.endswith('.crt')):",
+    "            try:",
+    "                if p.stat().st_size >= 10000:",
+    "                    txt = p.read_text(encoding='utf-8', errors='ignore')",
+    "                    first = txt.find('-----BEGIN CERTIFICATE-----')",
+    "                    if first != -1 and txt.find('-----BEGIN CERTIFICATE-----', first + 27) != -1:",
+    "                        matched = True",
+    "            except OSError:",
+    "                pass",
+    "        if matched:",
+    "            ca_bundles.append(p.relative_to(sp_root).as_posix())",
+    "ca_bundles = sorted(set(ca_bundles))[:10]",
+    "",
     "payload = {",
     '    "resolvedVersion": resolved_version,',
     '    "diskBytes": disk_bytes,',
@@ -592,6 +649,7 @@ export function buildPypiProbeScript(
     '    "topHeavyDeps": top_heavy,',
     '    "installHooks": hooks,',
     '    "egressHosts": sorted(seen),',
+    '    "caBundles": ca_bundles,',
     '    "diskAccounting": {',
     '        "apparentBytes": disk_bytes,',
     '        "allocatedBytes": disk_allocated_bytes,',
@@ -839,6 +897,16 @@ export function parseProbeOutput(
     .filter(Boolean)
     .slice(0, MAX_EGRESS_HOSTS);
 
+  const rawCaBundles = Array.isArray(parsed.caBundles) ? parsed.caBundles : [];
+  const caBundles = Array.from(
+    new Set(
+      rawCaBundles
+        .filter((b): b is string => typeof b === "string")
+        .map((b) => b.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, CA_BUNDLE_PATH_MAX))
+        .filter(Boolean)
+    )
+  ).slice(0, MAX_CA_BUNDLES);
+
   const opportunityMetadata = parseOpportunityMetadata(parsed.opportunityMetadata);
   const diskAccounting = parseDiskAccounting(parsed.diskAccounting);
   return {
@@ -855,6 +923,7 @@ export function parseProbeOutput(
     installHooks,
     egressHosts,
     hookNetwork: parseHookNetwork(parsed.hookEvents, installHooks),
+    ...(caBundles.length > 0 ? { caBundles } : {}),
     ...(opportunityMetadata ? { opportunityMetadata } : {}),
     ...(diskAccounting ? { diskAccounting } : {}),
   };
