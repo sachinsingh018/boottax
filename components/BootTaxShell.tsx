@@ -176,7 +176,7 @@ export function BootTaxShell({
           className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-amber-200 transition hover:border-amber-400/60 hover:bg-amber-400/15 focus-visible:outline-2 focus-visible:outline-amber-400"
         >
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          <span>200+ clean-room runs measured</span>
+          <span>200+ live runs by devs</span>
           <span className="text-amber-400">· Explore →</span>
         </button>
         <a
@@ -185,7 +185,7 @@ export function BootTaxShell({
           rel="noopener noreferrer"
           className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900/70 px-2.5 py-1 text-zinc-200 transition hover:border-amber-400/60 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-400"
         >
-          <span>DEV.to discussion &amp; use cases</span>
+          <span>DEV.to thread · real dev feedback</span>
           <span aria-hidden="true" className="text-amber-400">↗</span>
         </a>
       </div>

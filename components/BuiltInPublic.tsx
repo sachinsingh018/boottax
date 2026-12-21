@@ -168,7 +168,7 @@ export function BuiltInPublic({
       </div>
 
       <p className="mt-0.5 text-xs text-zinc-400">
-        From developer feedback to shipped features.
+        Tested by developers on Reddit, Discord and DEV.to: their critiques directly shaped shipped features.
       </p>
 
       <div className="mt-2.5 overflow-hidden rounded-md border border-zinc-800 bg-zinc-900/50">
@@ -263,7 +263,7 @@ export function BuiltInPublic({
         </ol>
         <div className="border-t border-zinc-800/80 bg-zinc-950/30 px-3 py-2 text-[11px] leading-relaxed text-zinc-400">
           <p>
-            Over 200 clean-room package runs so far from Reddit (
+            Over 200 live test runs from developers across Reddit (
             <span className="font-mono text-zinc-300">
               r/mcp, r/SideProject, r/webdev, r/sideprojects
             </span>
@@ -271,7 +271,7 @@ export function BuiltInPublic({
             <span className="font-mono text-zinc-300">
               Model Context Protocol, Developers, UBITS.TECH, Hack2skill
             </span>
-            ) and <span className="font-mono text-zinc-300">DEV.to</span>.
+            ) and <span className="font-mono text-zinc-300">DEV.to</span>, driving our hooks audit, CA store hashing, file-type breakdown and Runtime Tax.
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
             {onExplore && (

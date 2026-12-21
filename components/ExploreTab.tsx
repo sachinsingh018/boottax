@@ -167,7 +167,7 @@ export function ExploreTab({ data }: { data: ExploreData }) {
           Package explorer
         </h1>
         <p className="text-sm leading-relaxed text-zinc-300">
-          {latest.length} ranked packages · {runs.length} recent runs. Rankings use the latest complete measurement per package. Up to {EXPLORE_FEED_LIMIT} receipts are retained in this feed.
+          Live clean-room receipts from developers testing packages on BootTax. {latest.length} ranked packages · {runs.length} recent runs (latest complete measurement per package; up to {EXPLORE_FEED_LIMIT} retained in this feed).
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {[false, true].map(showRuns => (
