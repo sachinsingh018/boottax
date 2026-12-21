@@ -62,6 +62,14 @@ const PYPI_PRIMARY_DEMOS = [
   { ecosystem: "pypi", pkg: "httpx", label: "httpx", hint: "Async HTTP client" },
 ] as const;
 
+const featureExamples = [
+  { focus: "optimize", label: "Optimize an install", pkg: "pg@8.23.1", example: "pg@8.23.1" },
+  { focus: "alternatives", label: "Find alternatives", pkg: "zod", example: "Zod" },
+  { focus: "hooks", label: "Inspect install scripts", pkg: "esbuild@0.28.2", example: "esbuild" },
+  { focus: "runtime", label: "Estimate MCP tokens", pkg: "@modelcontextprotocol/server-filesystem", example: "Filesystem MCP" },
+] as const;
+type FeatureFocus = typeof featureExamples[number]["focus"];
+
 const FEATURED_RECOMMENDATIONS = [
   { ecosystem: "npm", base: "zod", target: "valibot" },
   { ecosystem: "npm", base: "axios", target: "ofetch" },
@@ -102,6 +110,18 @@ export function ProfileClient({
     initialReceipt?.ecosystem === "pypi" && enablePypi ? "pypi" : "npm"
   );
   const [input, setInput] = useState("");
+  const [refreshPin, setRefreshPin] = useState("");
+  useEffect(() => {
+    if (!enableOptimizer) return;
+    const pin = new URLSearchParams(window.location.search).get("optimize");
+    if (!pin) return;
+    const checked = validatePackageSpec(pin, "npm");
+    if (!checked.ok || checked.version === "latest" || checked.requestedSpec !== pin) return;
+    setInput(pin);
+    setEcosystem("npm");
+    setRefreshPin(pin);
+  }, [enableOptimizer]);
+  const refreshing = !!refreshPin && input === refreshPin && ecosystem === "npm";
   const [loading, setLoading] = useState(false);
   const [events, setEvents] = useState<SseProgressEvent[]>([]);
   const [receipt, setReceipt] = useState<Receipt | null>(initialReceipt);
@@ -114,6 +134,7 @@ export function ProfileClient({
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [vmActive, setVmActive] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [feature, setFeature] = useState<FeatureFocus>();
   const [reopenAdviceId, setReopenAdviceId] = useState<string | null>(null);
   const [exactPair, setExactPair] = useState<{
     base: Receipt;
@@ -166,6 +187,7 @@ export function ProfileClient({
           attribution?: AdviceAttribution;
         } | null;
         autoAdvice?: boolean;
+        focus?: FeatureFocus;
       }
     ) => {
       if (inFlightRef.current) return;
@@ -197,6 +219,7 @@ export function ProfileClient({
       closeStream();
       reportVmActivity(false);
       pendingBaselineRef.current = options?.pairedBaseline ?? null;
+      setFeature(undefined);
       setReopenAdviceId(null);
       setExactPair(null);
       setInput(cleaned);
@@ -300,6 +323,8 @@ export function ProfileClient({
               });
             }
             retainedProvenanceRef.current = null;
+            setRefreshPin("");
+            setFeature(next.status === "MEASURED" ? options?.focus : undefined);
             setReceipt(next);
             setProvenance(nextProvenance);
             setRetrievalMs(
@@ -387,6 +412,7 @@ export function ProfileClient({
   function returnToAlternatives(base: Receipt) {
     // Restore the pinned receipt locally. Only the read-only advice list needs refreshing.
     setExactPair(null);
+    setFeature(undefined);
     setReceipt(base);
     setEcosystem(base.ecosystem);
     setInput(base.requestedSpec);
@@ -402,7 +428,7 @@ export function ProfileClient({
     e.preventDefault();
     // Guard implicit (Enter-key) submissions: a second run would boot a second VM.
     if (loading || inFlightRef.current) return;
-    startProfile(input, ecosystem);
+    startProfile(input, ecosystem, refreshing ? { focus: "optimize" } : undefined);
   };
 
   const activePrimaryDemos =
@@ -561,15 +587,10 @@ export function ProfileClient({
               </div>
             </div>
 
+            {refreshing && !loading && (
+              <p className="text-xs text-amber-200">Print a fresh receipt to reopen the optimizer. An uncached run uses a sandbox.</p>
+            )}
             <div className="flex gap-2 sm:hidden">
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => startProfile("zod", "npm", { autoAdvice: true })}
-                className="min-h-11 flex-1 rounded-md border border-amber-400/30 bg-amber-400/5 px-2 font-mono text-xs text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-400 disabled:opacity-50"
-              >
-                Try zod → valibot
-              </button>
               <button
                 type="button"
                 aria-expanded={moreOpen}
@@ -601,7 +622,7 @@ export function ProfileClient({
                 <button
                   type="button"
                   aria-expanded={moreOpen}
-                  aria-controls="boottax-more-examples"
+                  aria-controls="boottax-more-examples featured-examples"
                   onClick={() => setMoreOpen((open) => !open)}
                   className="min-h-11 cursor-pointer rounded-md border border-zinc-700 hidden bg-transparent px-2.5 sm:inline-block py-2 font-mono text-xs text-zinc-300 transition hover:border-amber-400/70 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -631,16 +652,34 @@ export function ProfileClient({
             )}
           </form>
 
-          {filteredFeatured.length > 0 && (
-            <div id="featured-examples" className={`${moreOpen ? "flex" : "hidden"} flex-col gap-2 sm:flex`}>
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <span className="font-mono text-xs uppercase tracking-[0.16em] text-zinc-400">
-                  Compare alternatives
-                </span>
-                <span className="text-[13px] text-zinc-400">
-                  Profiles the first package and checks saved alternatives.
-                </span>
+          {ecosystem === "npm" && (
+            <section aria-label="Guided examples" className="flex flex-col gap-2">
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-zinc-400">Try a feature</p>
+              <div className="grid grid-cols-2 gap-1.5 [&>button:last-child:nth-child(odd)]:col-span-2">
+                {featureExamples.filter(item => item.focus !== "optimize" || enableOptimizer)
+                  .filter(item => item.focus !== "runtime" || enableRuntime)
+                  .map(item => (
+                    <button
+                      key={item.focus}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => startProfile(item.pkg, "npm", {
+                        focus: item.focus, autoAdvice: item.focus === "alternatives",
+                      })}
+                      className="min-h-11 rounded-md border border-zinc-700 bg-zinc-900/60 px-2.5 py-2 text-left text-xs font-semibold text-zinc-100 hover:border-amber-400/60 focus-visible:outline-2 focus-visible:outline-amber-400 disabled:opacity-50"
+                    >
+                      {item.label}
+                      <span className="mt-0.5 block font-mono text-[11px] font-normal text-amber-300">{item.example} →</span>
+                    </button>
+                  ))}
               </div>
+              <p className="text-xs text-zinc-400">Each example profiles one package. Extra tests are opt-in.</p>
+            </section>
+          )}
+
+          {filteredFeatured.length > 0 && (
+            <div id="featured-examples" className={`${moreOpen ? "flex" : "hidden"} flex-col gap-2`}>
+              <p className="text-xs text-zinc-400">Compare against saved alternatives</p>
               <div className="flex flex-wrap gap-1.5">
                 {filteredFeatured.map((item) => (
                   <button
@@ -776,11 +815,15 @@ export function ProfileClient({
                     animate={animate}
                     enablePypi={enablePypi}
                     enableRuntime={enableRuntime}
+                    enableOptimizer={enableOptimizer}
+                    feature={feature}
                     reopenAdvice={reopenAdviceId === receipt.id}
                     onAdviceOpened={() => setReopenAdviceId(null)}
                     afterSummary={
                       showLighterSection ? (
                         <LighterSection
+                          onRefresh={(pin) => startProfile(pin, "npm", { focus: "optimize" })}
+                          preferOptimizer={feature === "optimize"}
                           receipt={receipt}
                           enableOptimizer={enableOptimizer}
                           enablePypi={enablePypi}

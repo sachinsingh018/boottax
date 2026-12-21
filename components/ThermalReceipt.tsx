@@ -45,6 +45,7 @@ interface ThermalReceiptProps {
   /** Trigger the one-time paper reveal and ink stamp for an actual new result. */
   animate?: boolean;
   /** Slot immediately below the summary for advice/optimization actions (Packet D/E). */
+  feature?: "optimize" | "alternatives" | "hooks" | "runtime";
   reopenAdvice?: boolean;
   afterSummary?: React.ReactNode;
   /** Render the same-package optimizer section on standalone/permalink receipts. */
@@ -131,6 +132,7 @@ export function ThermalReceipt({
   provenance = "saved",
   retrievalMs = null,
   animate = false,
+  feature,
   reopenAdvice,
   afterSummary,
   enableOptimizer = false,
@@ -140,8 +142,22 @@ export function ThermalReceipt({
   onAdviceOpened,
 }: ThermalReceiptProps) {
   const group = useId();
+  const canOptimize = enableOptimizer && receipt.ecosystem === "npm" && receipt.status === "MEASURED";
   const paper = useRef<HTMLElement>(null);
   const adviceDetailsRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!feature) return;
+    const row = feature === "runtime" || feature === "hooks"
+      ? paper.current?.querySelector<HTMLDetailsElement>('[data-feature="' + feature + '"]')
+      : adviceDetailsRef.current;
+    if (!row) return;
+    row.open = true;
+    const frame = requestAnimationFrame(() => {
+      row.querySelector("summary")?.focus({ preventScroll: true });
+      row.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [feature, receipt.id]);
   const [runtime, setRuntime] = useState<{ id: string; label: string } | null>(null);
 
   useEffect(() => {
@@ -711,7 +727,14 @@ export function ThermalReceipt({
 
         <div className="receipt-folds mt-3" key={receipt.id}>
           <details ref={adviceDetailsRef} name={group}>
-            <summary>Make it lighter</summary>
+            <summary className="receipt-action">
+              <span>
+                {canOptimize ? "Optimize this install" : "Find lighter alternatives"}
+                {canOptimize && <span className="mt-0.5 block font-sans text-xs font-normal text-zinc-700">
+                  Compare alternatives or test without optional dependencies.
+                </span>}
+              </span>
+            </summary>
             <div className="fold-body">
         {afterSummary ? (
           <>{afterSummary}</>
@@ -734,8 +757,8 @@ export function ThermalReceipt({
           provenance !== "previous" &&
           receipt.ecosystem === "npm" &&
           getRuntimeProfile(receipt.pkg) !== null && (
-            <details name={group}>
-              <summary>Runtime &amp; context
+            <details name={group} data-feature="runtime">
+              <summary>Runtime &amp; MCP tokens
                 {runtime?.id === receipt.id && <small>{runtime.label}</small>}
               </summary>
               <div className="fold-body">
@@ -744,7 +767,7 @@ export function ThermalReceipt({
             </details>
           )}
           <details name={group}>
-            <summary>Dependencies {heaviestDeps.length > 0 && <small>Top {heaviestDeps.length}</small>}</summary>
+            <summary>Dependencies {heaviestDeps.length > 0 && <small>{heaviestDeps.length} largest</small>}</summary>
         {/* 4. Top-5 heaviest dependencies */}
         <section>
           <h3 className="text-[11px] font-bold uppercase tracking-widest">
@@ -788,9 +811,9 @@ export function ThermalReceipt({
         </section>
           </details>
           {(!isPartial && !compact || hookCount > 0 || caBundleCount > 0) && (
-            <details name={group}>
+            <details name={group} data-feature="hooks">
               <summary>
-                Security &amp; hooks{" "}
+                Install scripts &amp; network{" "}
                 <small>
                   {receipt.hookNetwork?.hooks.some(h => h.endpoints.length)
                     ? "TCP observed"

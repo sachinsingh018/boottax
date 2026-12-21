@@ -160,14 +160,15 @@ export function BootTaxShell({
           aria-hidden="true"
           className="h-1.5 w-1.5 rounded-full bg-amber-400"
         />
-        Free · No login · Isolated installs
+        Free · No login · Linux microVMs
       </p>
       <h1 className="text-balance text-[clamp(2rem,10.6vw,2.6rem)] font-semibold leading-[0.95] tracking-[-0.045em] text-zinc-50 sm:text-[3.4rem] lg:text-[4.1rem]">
         Every install comes with a{" "}
         <span className="text-amber-400">bill.</span>
       </h1>
       <p className="max-w-lg text-[15px] leading-snug sm:leading-relaxed text-zinc-300 sm:text-[17px]">
-        Check disk usage and install scripts. Find lighter alternatives before you install.
+        Audit {enablePypi ? "npm, PyPI and MCP" : "npm and MCP"} installs in isolation. See disk usage and scripts, compare versions and find lighter alternatives.
+        {enableOptimizer && " Test whether skipping optional npm dependencies saves space."}
       </p>
       <div className="flex flex-wrap items-center gap-2 pt-0.5 font-mono text-[13px]">
         <button
@@ -176,7 +177,7 @@ export function BootTaxShell({
           className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-amber-200 transition hover:border-amber-400/60 hover:bg-amber-400/15 focus-visible:outline-2 focus-visible:outline-amber-400"
         >
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          <span>200+ live runs by devs</span>
+          <span>200+ install runs</span>
           <span className="text-amber-400">· Explore →</span>
         </button>
         <a
@@ -185,7 +186,7 @@ export function BootTaxShell({
           rel="noopener noreferrer"
           className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900/70 px-2.5 py-1 text-zinc-200 transition hover:border-amber-400/60 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-400"
         >
-          <span>DEV.to thread · real dev feedback</span>
+          <span>Developer feedback on DEV.to</span>
           <span aria-hidden="true" className="text-amber-400">↗</span>
         </a>
       </div>

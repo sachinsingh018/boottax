@@ -25,6 +25,7 @@ import {
 import type { Receipt } from "@/lib/types";
 
 interface OptimizePanelProps {
+  onRefresh?: (pin: string) => void;
   receipt: Receipt;
   /** Server feature flag (ENABLE_NPM_OPTIMIZER). Disabled renders nothing. */
   enabled: boolean;
@@ -329,7 +330,26 @@ function EvidenceLadder({ evidence }: { evidence: OptimizeEvidenceLabels }) {
   );
 }
 
-export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
+function RefreshBaseline({ receipt, onRefresh }: Pick<OptimizePanelProps, "receipt" | "onRefresh">) {
+  const pin = receipt.pkg + "@" + receipt.resolvedVersion;
+  if (onRefresh) return (
+    <button type="button" onClick={() => onRefresh(pin)}
+      className="mt-2 min-h-11 rounded bg-zinc-900 px-3 py-2 font-bold text-white [overflow-wrap:anywhere]">
+      Refresh {pin} &amp; reopen optimizer →
+    </button>
+  );
+  return (
+    <div className="mt-2">
+      <a className="inline-flex min-h-11 items-center font-bold underline [overflow-wrap:anywhere]"
+        href={"/?optimize=" + encodeURIComponent(pin) + "#profiler"}>
+        Refresh {pin} to optimize →
+      </a>
+      <p>Opens the profiler for this exact version. Nothing runs until you confirm.</p>
+    </div>
+  );
+}
+
+export function OptimizePanel({ receipt, enabled, onRefresh }: OptimizePanelProps) {
   const [phase, setPhase] = useState<RunPhase>("idle");
   const [result, setResult] = useState<OptimizeResponse | null>(null);
   const [failure, setFailure] = useState<PanelFailure | null>(null);
@@ -462,11 +482,7 @@ export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
           {eligibility.message}
         </p>
         {eligibility.status === "expired" && (
-          <p className="mt-1 text-[10px] leading-relaxed text-zinc-600">
-            Baseline {formatBytes(receipt.diskBytes)} measured{" "}
-            {receipt.createdAt.slice(0, 10)} UTC. Re-profile to refresh the
-            24-hour baseline used by the optimizer.
-          </p>
+          <RefreshBaseline receipt={receipt} onRefresh={onRefresh} />
         )}
       </section>
     );
@@ -623,6 +639,7 @@ export function OptimizePanel({ receipt, enabled }: OptimizePanelProps) {
           >
             {failure.message}
           </p>
+          {failure.kind === "expired" && <RefreshBaseline receipt={receipt} onRefresh={onRefresh} />}
           {failure.kind !== "expired" &&
             failure.kind !== "partial" &&
             failure.kind !== "unsupported" && (

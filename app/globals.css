@@ -237,6 +237,16 @@
 .receipt-folds > details[open] > summary::after { content: "−"; }
 .receipt-folds summary small { color: #52525b; font-weight: 500; text-align: right; }
 .receipt-folds > details > summary:hover { background: #18181b08; }
+.receipt-folds > details { scroll-margin-top: 1rem; }
+.receipt-folds > details > summary.receipt-action {
+  margin-block: 6px;
+  padding: 8px 10px;
+  border: 1px solid #ca8a044d;
+  border-left: 3px solid #a16207;
+  border-radius: 4px;
+  background: #fbbf241a;
+}
+.receipt-folds > details > summary.receipt-action:hover { background: #fbbf242e; }
 @media print {
   .paper-texture { box-shadow: none; max-width: none; }
   .paper-texture button, .receipt-folds > details > summary::after { display: none; }

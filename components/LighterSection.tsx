@@ -8,6 +8,8 @@ import type { Receipt } from "@/lib/types";
 interface LighterSectionProps {
   receipt: Receipt;
   enableOptimizer: boolean;
+  onRefresh?: (pin: string) => void;
+  preferOptimizer?: boolean;
   enablePypi?: boolean;
   /** AdvicePanel slot (package alternatives / migration path). */
   advice?: ReactNode;
@@ -18,11 +20,13 @@ type LighterTab = "alternatives" | "same-package";
 export function LighterSection({
   receipt,
   enableOptimizer,
+  onRefresh,
+  preferOptimizer = false,
   enablePypi = false,
   advice,
 }: LighterSectionProps) {
   const showSamePackage = enableOptimizer && receipt.ecosystem === "npm";
-  const [tab, setTab] = useState<LighterTab>("alternatives");
+  const [tab, setTab] = useState<LighterTab>(preferOptimizer ? "same-package" : "alternatives");
   const [fitSupport, setFitSupport] = useState<{
     id: string;
     supported: boolean;
@@ -41,8 +45,8 @@ export function LighterSection({
   );
 
   useEffect(() => {
-    setTab(alternativesAvailable ? "alternatives" : "same-package");
-  }, [receipt.id, alternativesAvailable]);
+    setTab(!preferOptimizer && alternativesAvailable ? "alternatives" : "same-package");
+  }, [receipt.id, alternativesAvailable, preferOptimizer]);
 
   if (!alternativesAvailable && !showSamePackage) return null;
 
@@ -51,12 +55,13 @@ export function LighterSection({
       aria-label="Can we make it lighter?"
       className="flex flex-col gap-2.5"
     >
-      <div>
-        <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-600">
-          Can we make it lighter?
-        </h3>
-
-      </div>
+      {showTabs && (
+        <p className="font-sans text-xs leading-relaxed text-zinc-700">
+          {tab === "same-package"
+            ? "Test the same version without optional dependencies. Some features may stop working."
+            : "Compare alternatives against the features you need."}
+        </p>
+      )}
 
       {showTabs && (
         <div
@@ -74,7 +79,7 @@ export function LighterSection({
                 : "border-zinc-500 bg-white/60 text-zinc-800 hover:border-[#18181B]"
             }`}
           >
-            Alternatives
+            Switch package
           </button>
           <button
             type="button"
@@ -86,7 +91,7 @@ export function LighterSection({
                 : "border-zinc-500 bg-white/60 text-zinc-800 hover:border-[#18181B]"
             }`}
           >
-            Same package
+            Keep package
           </button>
         </div>
       )}
@@ -107,7 +112,7 @@ export function LighterSection({
 
       {showSamePackage && (
         <div hidden={showTabs && tab !== "same-package"}>
-          <OptimizePanel receipt={receipt} enabled={enableOptimizer} />
+          <OptimizePanel onRefresh={onRefresh} receipt={receipt} enabled={enableOptimizer} />
         </div>
       )}
     </section>
