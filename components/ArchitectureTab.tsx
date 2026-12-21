@@ -462,9 +462,12 @@ export function ArchitectureTab() {
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
-            <h3 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">
-              <PlatformMark kind="luxor" className="h-4 w-4 text-amber-400" />
-              <span>Luxor</span>
+            <h3 className="flex items-center gap-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">
+              <img
+                src="/logos/luxor.png"
+                alt="Luxor"
+                className="h-4 w-auto object-contain"
+              />
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-zinc-300">
               Ephemeral Linux microVM for every uncached install, destroyed
@@ -482,8 +485,12 @@ export function ArchitectureTab() {
           </div>
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
             <h3 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">
-              <PlatformMark kind="fetch" className="h-4 w-4 text-amber-300" />
-              <span>Fetch.ai · ASI:One</span>
+              <img
+                src="/logos/fetch-ai.png"
+                alt="Fetch.ai"
+                className="h-3.5 w-auto object-contain"
+              />
+              <span>· ASI:One</span>
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-zinc-300">
               Chat interface for profiling and read-only package comparisons.

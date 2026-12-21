@@ -132,20 +132,23 @@ RUNTIME_QUERY_RE = re.compile(
 STOP_WORDS = frozenset(
     """
     a about actual add after all also an and any are as ask at audit average
-    bloat boot boottax both by can check clean cleanroom cli cold compare cost
-    could count counts deep dependency dependencies deps depth did disk do does
-    each ecosystem every exact fast file files footprint for from full get give
-    got has have heavy heaviest help hook hooks how i if in inspect install
+    alternatives alternative bloat boot boottax both by can check clean
+    cleanroom cli cold compare cost could count counts deep dependency
+    dependencies deps depth did disk do does each ecosystem every exact fast
+    file files find footprint for from full get give got has have heavy
+    heaviest hello help hey hi hook hooks how i if in inspect install
     installed installs is it its just kb latency latest lifecycle light
-    lightweight list local mb mcp me measure measured memory module modules most
-    much my name need node_modules npm npx of on once only or package packages
-    please postinstall preinstall profile profiling pypi python pip quick
-    receipt receipts registry report run runs sandbox script scripts second
-    seconds see send server servers show size sizes slow so some speed start
-    startup take tax tell than that the their them then there this time times
-    to tool tools total tree try unpacked use using uv uvx verdict version vs
-    want was weight weights what when where which while who why will with would
-    you your
+    lighter lightweight list local mb mcp me measure measured megabyte
+    megabytes memory module modules most much my name need node_modules npm
+    npx of on once only option options or package packages please
+    postinstall preinstall profile profiling pypi python pip quick receipt
+    receipts registry replacement report run runs sandbox script scripts
+    second seconds see send server servers show size sizes slow smaller so
+    some speed start startup suggest take tax tell than thank thanks that
+    the their them then there this time times to tool tools total tree try
+    under unpacked use using uv uvx verdict version versus vs want was
+    weight weights what when where which while who why will with would you
+    your
     """.split()
 )
 
@@ -270,6 +273,19 @@ def _spec_from_command(rest: str) -> str:
     return ""
 
 
+AGENT_MENTION_RE = re.compile(
+    r"(?:^|(?<=\s))<@?agent1q[a-z0-9]{20,}>[,:]?"
+    r"|(?:^|(?<=\s))@?(?:agent1q[a-z0-9]{20,}|boottax-npm-receipt)\b[,:]?"
+    r"|(?:^|(?<=\s))@boottax\b[,:]?",
+    re.IGNORECASE,
+)
+
+
+def _strip_agent_mentions(prompt: str) -> str:
+    """Remove ASI:One / Agentverse agent address or handle mentions from chat text."""
+    return AGENT_MENTION_RE.sub(" ", prompt or "").strip()
+
+
 def _trim_advice_token(token: str) -> str:
     """Strip only sentence punctuation; package names may validly end in - or _."""
     return (token or "").rstrip(".?!,;:").strip()
@@ -281,7 +297,7 @@ def parse_advice_query(prompt: str) -> AdviceQuery | None:
     Returns None for normal profile prompts and malformed/ambiguous prose so
     existing parse_query paths stay intact.
     """
-    text = URL_RE.sub(" ", prompt or "").strip()
+    text = URL_RE.sub(" ", _strip_agent_mentions(prompt)).strip()
     compare = COMPARE_ADVICE_RE.match(text)
     if compare:
         left = _trim_advice_token(compare.group("a"))
@@ -300,7 +316,7 @@ def parse_advice_query(prompt: str) -> AdviceQuery | None:
 
 def looks_like_advice_intent(prompt: str) -> bool:
     """Detect malformed explicit advice requests so we never profile package #1."""
-    text = (prompt or "").strip()
+    text = _strip_agent_mentions(prompt)
     if re.match(r"^\s*compare\b", text, re.IGNORECASE) and re.search(
         r"\b(?:vs\.?|versus|and|with)\b|&", text, re.IGNORECASE
     ):
@@ -317,7 +333,7 @@ def looks_like_advice_intent(prompt: str) -> bool:
 
 def parse_runtime_query(prompt: str) -> str | None:
     """Parse an explicit read-only runtime report query for one receipt ID."""
-    match = RUNTIME_QUERY_RE.match((prompt or "").strip())
+    match = RUNTIME_QUERY_RE.match(_strip_agent_mentions(prompt))
     if not match:
         return None
     return match.group("id")
@@ -329,7 +345,7 @@ def parse_query(prompt: str) -> ParseResult:
     Resolution order: explicit install command, scoped npm name, version-pinned
     name, then a single unambiguous bare package token.
     """
-    text = URL_RE.sub(" ", prompt or "")
+    text = URL_RE.sub(" ", _strip_agent_mentions(prompt))
 
     command = INSTALL_CMD_RE.search(text)
     if command:
