@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArchitectureTab } from "@/components/ArchitectureTab";
 import { BackgroundGrid3D } from "@/components/BackgroundGrid3D";
 import { ExploreTab } from "@/components/ExploreTab";
-import { GameTeaser, GuessBootTax } from "@/components/GuessBootTax";
+import { GuessBootTax } from "@/components/GuessBootTax";
 import { ProfileClient } from "@/components/ProfileClient";
 import type { ReceiptProvenance } from "@/components/ThermalReceipt";
 import type { ExploreData } from "@/lib/explore";
@@ -271,12 +271,6 @@ export function BootTaxShell({
               hero={hero}
               onVmActivityChange={setVmActive}
               onExplore={() => selectTab("explore")}
-              belowControls={
-                <GameTeaser
-                  exploreData={exploreData}
-                  onPlay={() => selectTab("play")}
-                />
-              }
             />
           </section>
 
