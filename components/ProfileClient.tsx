@@ -1,6 +1,7 @@
 "use client";
 
 import { AskAgent } from "@/components/AskAgent";
+import { BuiltInPublic } from "@/components/BuiltInPublic";
 
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -717,6 +718,12 @@ export function ProfileClient({
           </div>
           <div className="hidden lg:block">{belowControls}</div>
           <div className="hidden lg:block"><AskAgent /></div>
+          <div className="hidden lg:block">
+            <BuiltInPublic
+              enableOptimizer={enableOptimizer}
+              enableRuntime={enableRuntime}
+            />
+          </div>
         </div>
 
         {/* Printer + paper: full receipt in normal document flow (no nested scroll) */}
@@ -858,6 +865,12 @@ export function ProfileClient({
           </div>
         </div>
         <div className="lg:hidden"><AskAgent /></div>
+        <div className="lg:hidden">
+          <BuiltInPublic
+            enableOptimizer={enableOptimizer}
+            enableRuntime={enableRuntime}
+          />
+        </div>
       </div>
     </div>
   );
