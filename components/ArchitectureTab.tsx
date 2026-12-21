@@ -490,7 +490,12 @@ export function ArchitectureTab() {
                 alt="Fetch.ai"
                 className="h-3.5 w-auto object-contain"
               />
-              <span>· ASI:One</span>
+              <span aria-hidden="true" className="text-zinc-500">·</span>
+              <img
+                src="/logos/asi-one.png"
+                alt="ASI:One"
+                className="h-3.5 w-auto object-contain"
+              />
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-zinc-300">
               Chat interface for profiling and read-only package comparisons.

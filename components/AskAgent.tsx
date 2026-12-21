@@ -13,25 +13,12 @@ export function AskAgent() {
     <aside className="mt-4 border-t border-zinc-800 pt-3 text-sm text-zinc-300">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            fill="none"
-            className="h-4 w-4 shrink-0 text-amber-400"
-          >
-            <circle cx="8" cy="8" r="2.2" fill="currentColor" />
-            <circle cx="3.5" cy="4.5" r="1.2" fill="currentColor" />
-            <circle cx="12.5" cy="4.5" r="1.2" fill="currentColor" />
-            <circle cx="3.5" cy="11.5" r="1.2" fill="currentColor" />
-            <circle cx="12.5" cy="11.5" r="1.2" fill="currentColor" />
-            <path
-              d="m4.5 5.3 2.1 1.6m4.9-1.6-2.1 1.6m-4.9 3.8 2.1-1.6m4.9 1.6-2.1-1.6"
-              stroke="currentColor"
-              strokeWidth="1.2"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>Ask BootTax in ASI:One</span>
+          <span>Ask BootTax in</span>
+          <img
+            src="/logos/asi-one.png"
+            alt="ASI:One"
+            className="h-4 w-auto object-contain"
+          />
         </h2>
         <a href={direct ? configured : "https://asi1.ai/"} target="_blank" rel="noopener noreferrer"
           className="inline-flex min-h-11 items-center font-semibold text-amber-400 hover:underline">

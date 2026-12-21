@@ -318,7 +318,13 @@ export function BootTaxShell({
                   alt="Fetch.ai"
                   className="h-3.5 w-auto object-contain"
                 />
-                <span className="text-[10px] text-zinc-400">ASI:One ↗</span>
+                <span aria-hidden="true" className="text-zinc-600">·</span>
+                <img
+                  src="/logos/asi-one.png"
+                  alt="ASI:One"
+                  className="h-3.5 w-auto object-contain"
+                />
+                <span aria-hidden="true" className="text-[10px] text-amber-400">↗</span>
               </a>
               <span className="inline-flex min-h-9 items-center gap-2 rounded-md border border-zinc-800 bg-zinc-900/70 px-3 py-1.5">
                 <img
