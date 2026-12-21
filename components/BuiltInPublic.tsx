@@ -104,6 +104,54 @@ function DevToMark() {
   );
 }
 
+function DiscordMark() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="h-3.5 w-3.5 shrink-0"
+      fill="none"
+    >
+      <rect x="2" y="3" width="20" height="18" rx="4" fill="#5865F2" />
+      <path
+        d="M16.4 8.4a11 11 0 0 0-2.7-.8l-.3.7a10.2 10.2 0 0 0-2.8 0l-.3-.7a11 11 0 0 0-2.7.8C5.9 11 5.4 13.5 5.7 16a11.2 11.2 0 0 0 3.3 1.7l.7-1.1c-.4-.2-.8-.4-1.1-.6l.3-.2c2.1 1 4.1 1 6.2 0l.3.2c-.3.2-.7.4-1.1.6l.7 1.1A11.2 11.2 0 0 0 18.3 16c.3-2.9-.5-5.4-1.9-7.6ZM9.9 14.5c-.6 0-1.1-.6-1.1-1.3s.5-1.3 1.1-1.3 1.1.6 1.1 1.3-.5 1.3-1.1 1.3Zm4.2 0c-.6 0-1.1-.6-1.1-1.3s.5-1.3 1.1-1.3 1.1.6 1.1 1.3-.5 1.3-1.1 1.3Z"
+        fill="#FFFFFF"
+      />
+    </svg>
+  );
+}
+
+interface CommunityLink {
+  label: string;
+  href: string;
+}
+
+const REDDIT_COMMUNITIES: readonly CommunityLink[] = [
+  { label: "r/mcp", href: "https://www.reddit.com/r/mcp/" },
+  { label: "r/SideProject", href: "https://www.reddit.com/r/SideProject/" },
+  { label: "r/webdev", href: "https://www.reddit.com/r/webdev/" },
+  { label: "r/sideprojects", href: "https://www.reddit.com/r/sideprojects/" },
+] as const;
+
+const DISCORD_COMMUNITIES: readonly CommunityLink[] = [
+  {
+    label: "Model Context Protocol",
+    href: "https://discord.com/servers/1312302100125843476",
+  },
+  {
+    label: "Developers",
+    href: "https://discord.com/servers/1369636126096097300",
+  },
+  {
+    label: "UBITS.TECH",
+    href: "https://discord.com/servers/ubitstech-1393015499243388948",
+  },
+  {
+    label: "Hack2skill",
+    href: "https://discord.com/servers/hack2skill-900275142217830402",
+  },
+] as const;
+
 export function BuiltInPublic({
   enableOptimizer: _enableOptimizer,
   enableRuntime: _enableRuntime,
@@ -123,21 +171,30 @@ export function BuiltInPublic({
         </h2>
         <div
           aria-label="Feedback platforms"
-          className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-300"
+          className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-zinc-300"
         >
           <span className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900/70 px-1.5 py-0.5">
             <RedditMark />
             <span>Reddit</span>
           </span>
           <span className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900/70 px-1.5 py-0.5">
+            <DiscordMark />
+            <span>Discord</span>
+          </span>
+          <a
+            href="https://dev.to/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900/70 px-1.5 py-0.5 transition-colors hover:border-zinc-700 hover:text-white"
+          >
             <DevToMark />
             <span>DEV.to</span>
-          </span>
+          </a>
         </div>
       </div>
 
       <p className="mt-0.5 text-xs text-zinc-400">
-        Shaped by developer feedback on Reddit and DEV.to.
+        Shaped by developer feedback on Reddit, Discord and DEV.to.
       </p>
 
       <div className="mt-2.5 overflow-hidden rounded-md border border-zinc-800 bg-zinc-900/50">
@@ -230,6 +287,42 @@ export function BuiltInPublic({
             );
           })}
         </ol>
+        <div className="space-y-1.5 border-t border-zinc-800/80 bg-zinc-950/30 px-3 py-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+              <RedditMark />
+              <span>Reddit:</span>
+            </span>
+            {REDDIT_COMMUNITIES.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-amber-400/90 hover:text-amber-300 hover:underline"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+              <DiscordMark />
+              <span>Discord:</span>
+            </span>
+            {DISCORD_COMMUNITIES.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-amber-400/90 hover:text-amber-300 hover:underline"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );
