@@ -520,6 +520,13 @@ async function runProfilePipeline(
         ...(raw.caBundles && raw.caBundles.length > 0
           ? { caBundles: raw.caBundles }
           : {}),
+        ...(raw.caBundleEntries && raw.caBundleEntries.length > 0
+          ? { caBundleEntries: raw.caBundleEntries }
+          : {}),
+        ...(raw.fileTypeBreakdown
+          ? { fileTypeBreakdown: raw.fileTypeBreakdown }
+          : {}),
+        ...(raw.sandboxEnv ? { sandboxEnv: raw.sandboxEnv } : {}),
         ...(raw.hookNetwork ? { hookNetwork: raw.hookNetwork } : {}),
         ...(raw.opportunityMetadata
           ? { opportunityMetadata: raw.opportunityMetadata }

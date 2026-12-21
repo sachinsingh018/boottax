@@ -376,6 +376,11 @@ export function ThermalReceipt({
               </time>
             </span>
           </div>
+          {receipt.sandboxEnv && (
+            <p className="text-[10px] text-zinc-600">
+              {receipt.sandboxEnv.os} {receipt.sandboxEnv.arch} · {receipt.sandboxEnv.runtime} · {receipt.sandboxEnv.installer}
+            </p>
+          )}
           <h2
             className={`break-words font-extrabold leading-tight ${
               compact ? "text-base" : "text-base min-[370px]:text-lg sm:text-xl"
@@ -482,6 +487,14 @@ export function ThermalReceipt({
                           {diskBreakdown.python.hardlinksCountedOnce
                             ? "Allocated bytes count hardlinked files once."
                             : ""}
+                        </dd>
+                      </div>
+                    )}
+                    {receipt.fileTypeBreakdown && (
+                      <div>
+                        <dt className="inline font-bold text-zinc-800">File types: </dt>
+                        <dd className="inline tabular-nums">
+                          Runtime {formatBytes(receipt.fileTypeBreakdown.runtimeBytes)} · Source &amp; tests {formatBytes(receipt.fileTypeBreakdown.sourceAndTestsBytes)} · Types {formatBytes(receipt.fileTypeBreakdown.typesBytes)} · Other {formatBytes(receipt.fileTypeBreakdown.otherBytes)}
                         </dd>
                       </div>
                     )}
@@ -832,9 +845,17 @@ export function ThermalReceipt({
               Shipped its own certificate store on disk, separate from the OS trust store.
             </p>
             <ul className="mt-2 flex flex-col gap-1">
-              {caBundles.map((bundlePath) => (
-                <li key={bundlePath} className="border border-amber-300 bg-amber-50/70 px-2 py-1">
-                  <code className="break-all text-[11px] text-zinc-900">{bundlePath}</code>
+              {(receipt.caBundleEntries && receipt.caBundleEntries.length > 0
+                ? receipt.caBundleEntries
+                : caBundles.map((p) => ({ path: p, sha256: "" }))
+              ).map((entry) => (
+                <li key={entry.path} className="flex flex-wrap items-baseline justify-between gap-2 border border-amber-300 bg-amber-50/70 px-2 py-1">
+                  <code className="break-all text-[11px] text-zinc-900">{entry.path}</code>
+                  {entry.sha256 && (
+                    <code title={entry.sha256} className="shrink-0 text-[10px] text-zinc-600">
+                      sha256:{entry.sha256.slice(0, 12)}
+                    </code>
+                  )}
                 </li>
               ))}
             </ul>
@@ -867,6 +888,11 @@ export function ThermalReceipt({
               </time>
             </span>
           </div>
+          {receipt.sandboxEnv && (
+            <p className="text-[10px] text-zinc-600">
+              {receipt.sandboxEnv.os} {receipt.sandboxEnv.arch} · {receipt.sandboxEnv.runtime} · {receipt.sandboxEnv.installer}
+            </p>
+          )}
           <Link
             href={`/r/${receipt.id}`}
             className="inline-flex min-h-11 items-center py-2 break-all text-zinc-700 underline decoration-zinc-400 underline-offset-2 hover:text-[#18181B]"

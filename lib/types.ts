@@ -86,6 +86,25 @@ export interface HookNetwork {
   }[];
 }
 
+export interface CaBundleEntry {
+  path: string;
+  sha256: string;
+}
+
+export interface FileTypeBreakdown {
+  runtimeBytes: number;
+  sourceAndTestsBytes: number;
+  typesBytes: number;
+  otherBytes: number;
+}
+
+export interface SandboxEnvironment {
+  os: string;
+  arch: string;
+  runtime: string;
+  installer: string;
+}
+
 export interface Receipt {
   /** 10-char URL-safe permanent receipt identifier. */
   id: string;
@@ -121,6 +140,12 @@ export interface Receipt {
   hookNetwork?: HookNetwork;
   /** Bundled CA certificate trust stores detected inside the installed tree. */
   caBundles?: string[];
+  /** Bundled CA certificate trust stores with SHA-256 digests. */
+  caBundleEntries?: CaBundleEntry[];
+  /** File-type byte breakdown inside the installed tree. */
+  fileTypeBreakdown?: FileTypeBreakdown;
+  /** Clean-room VM OS/arch/runtime/installer metadata. */
+  sandboxEnv?: SandboxEnvironment;
   /** Optional verified metadata for the same-package optimizer opportunity summary. */
   opportunityMetadata?: OpportunityMetadata;
   /** Optional disk accounting breakdown; primary diskBytes remains unchanged. */

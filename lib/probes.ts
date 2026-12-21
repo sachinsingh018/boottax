@@ -12,14 +12,17 @@
 // that reach the API: `parseProbeOutput` only ever reports a fixed reason code.
 import { HOOK_SETUP, HOOK_COLLECT, parseHookNetwork } from "./hook-observer";
 import type {
+  CaBundleEntry,
   DiskAccounting,
   DuplicateVersionGroup,
+  FileTypeBreakdown,
   HookNetwork,
   HeavyDep,
   InstallHook,
   InstallHookName,
   NativeRisk,
   OpportunityMetadata,
+  SandboxEnvironment,
 } from "./types";
 
 export interface RawProbeMetrics {
@@ -34,6 +37,9 @@ export interface RawProbeMetrics {
   egressHosts: string[];
   hookNetwork?: HookNetwork;
   caBundles?: string[];
+  caBundleEntries?: CaBundleEntry[];
+  fileTypeBreakdown?: FileTypeBreakdown;
+  sandboxEnv?: SandboxEnvironment;
   opportunityMetadata?: OpportunityMetadata;
   diskAccounting?: DiskAccounting;
 }
@@ -194,7 +200,9 @@ export function buildNpmProbeScript(
     '\' </dev/null 2>/dev/null | tail -n 1 || echo "null")"',
     "",
     "# Emit structured JSON via Node (no jq dependency, safe JSON serialization)",
-    'PKG_NAME="$PKG_NAME" DISK_BYTES="$DISK_BYTES" DISK_ALLOCATED="$DISK_ALLOCATED" CACHE_APPARENT="$CACHE_APPARENT" CACHE_ALLOCATED="$CACHE_ALLOCATED" FILE_COUNT="$FILE_COUNT" INSTALL_MS="$INSTALL_MS" IMPORT_MS="$IMPORT_MS" TOP5_FILE="$TOP5_FILE" STRACE_LOG="$STRACE_LOG" DNS_LOG="$DNS_LOG" node - <<\'NODE_EOF\'',
+    'NPM_VER="$(npm -v 2>/dev/null || true)"',
+    'PKG_NAME="$PKG_NAME" NPM_VER="$NPM_VER" DISK_BYTES="$DISK_BYTES" DISK_ALLOCATED="$DISK_ALLOCATED" CACHE_APPARENT="$CACHE_APPARENT" CACHE_ALLOCATED="$CACHE_ALLOCATED" FILE_COUNT="$FILE_COUNT" INSTALL_MS="$INSTALL_MS" IMPORT_MS="$IMPORT_MS" TOP5_FILE="$TOP5_FILE" STRACE_LOG="$STRACE_LOG" DNS_LOG="$DNS_LOG" node - <<\'NODE_EOF\'',
+    'const crypto = require("node:crypto");',
     'const fs = require("node:fs");',
     'const path = require("node:path");',
     "",
@@ -366,36 +374,58 @@ export function buildNpmProbeScript(
     "} catch {}",
     "",
     ...(observeNodeHooks ? [HOOK_COLLECT] : []),
-    "const CA_BUNDLE_NAMES = new Set(['cacert.pem','cacerts.pem','ca-bundle.crt','ca-certificates.crt','ca-bundle.pem','roots.pem','root_certs.pem','cert.pem','certs.pem']);",
-    "const caBundleSet = new Set();",
-    "function walkCaBundles(dir, relPrefix) {",
+    "const CA_BUNDLE_NAMES = new Set(['cacert.pem','cacerts.pem','ca-bundle.crt','ca-certificates.crt','ca-bundle.pem','roots.pem','root_certs.pem','cert.pem','certs.pem','cacerts']);",
+    "const caBundleMap = new Map();",
+    "const fileTypeBreakdown = { runtimeBytes: 0, sourceAndTestsBytes: 0, typesBytes: 0, otherBytes: 0 };",
+    "function classifyNpmFile(rel, lower) {",
+    "  if (lower.endsWith('.d.ts') || lower.endsWith('.d.cts') || lower.endsWith('.d.mts')) return 'typesBytes';",
+    "  if (/(?:^|\\/)__(?:tests|mocks)__\\//i.test(rel) || /(?:^|\\/)tests?\\//i.test(rel) || /\\.(?:test|spec)\\.[^.]+$/i.test(lower) || lower.endsWith('.ts') || lower.endsWith('.tsx') || lower.endsWith('.cts') || lower.endsWith('.mts')) return 'sourceAndTestsBytes';",
+    "  if (lower.endsWith('.js') || lower.endsWith('.cjs') || lower.endsWith('.mjs') || lower.endsWith('.node') || lower.endsWith('.wasm')) return 'runtimeBytes';",
+    "  return 'otherBytes';",
+    "}",
+    "function walkTree(dir, relPrefix) {",
     "  let ents;",
     "  try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }",
     "  for (const ent of ents) {",
-    "    if (caBundleSet.size >= 10) return;",
     "    const full = path.join(dir, ent.name);",
     "    const rel = relPrefix ? `${relPrefix}/${ent.name}` : ent.name;",
     "    if (ent.isSymbolicLink()) continue;",
-    "    if (ent.isDirectory()) { walkCaBundles(full, rel); continue; }",
+    "    if (ent.isDirectory()) { walkTree(full, rel); continue; }",
     "    if (!ent.isFile()) continue;",
     "    const lower = ent.name.toLowerCase();",
-    "    if (CA_BUNDLE_NAMES.has(lower)) { caBundleSet.add(rel); continue; }",
-    "    if (lower.endsWith('.pem') || lower.endsWith('.crt')) {",
-    "      try {",
-    "        const st = fs.statSync(full);",
-    "        if (st.size >= 10000) {",
-    "          const txt = fs.readFileSync(full, 'utf8');",
+    "    let st = null;",
+    "    try { st = fs.statSync(full); } catch {}",
+    "    if (st) fileTypeBreakdown[classifyNpmFile(rel, lower)] += st.size;",
+    "    if (caBundleMap.size < 10) {",
+    "      let matched = CA_BUNDLE_NAMES.has(lower);",
+    "      let buf = null;",
+    "      if (!matched && (lower.endsWith('.pem') || lower.endsWith('.crt')) && st && st.size >= 10000) {",
+    "        try {",
+    "          buf = fs.readFileSync(full);",
+    "          const txt = buf.toString('utf8');",
     "          const first = txt.indexOf('-----BEGIN CERTIFICATE-----');",
-    "          if (first !== -1 && txt.indexOf('-----BEGIN CERTIFICATE-----', first + 27) !== -1) {",
-    "            caBundleSet.add(rel);",
-    "          }",
-    "        }",
-    "      } catch {}",
+    "          if (first !== -1 && txt.indexOf('-----BEGIN CERTIFICATE-----', first + 27) !== -1) matched = true;",
+    "        } catch {}",
+    "      }",
+    "      if (matched) {",
+    "        try {",
+    "          const data = buf || fs.readFileSync(full);",
+    "          const sha256 = crypto.createHash('sha256').update(data).digest('hex');",
+    "          caBundleMap.set(rel, sha256);",
+    "        } catch {}",
+    "      }",
     "    }",
     "  }",
     "}",
-    "walkCaBundles('node_modules', '');",
-    "const caBundles = Array.from(caBundleSet).sort().slice(0, 10);",
+    "walkTree('node_modules', '');",
+    "const caBundles = Array.from(caBundleMap.keys()).sort().slice(0, 10);",
+    "const caBundleEntries = caBundles.map((p) => ({ path: p, sha256: caBundleMap.get(p) }));",
+    "const sandboxEnv = {",
+    "  os: process.platform,",
+    "  arch: process.arch,",
+    "  runtime: 'node ' + process.versions.node,",
+    "  installer: process.env.NPM_VER ? 'npm ' + process.env.NPM_VER : 'npm',",
+    "};",
     "const payload = {",
     ...(observeNodeHooks ? ["  hookEvents,"] : []),
     "  resolvedVersion,",
@@ -408,6 +438,9 @@ export function buildNpmProbeScript(
     "  installHooks: hooks,",
     "  egressHosts: Array.from(egressSet),",
     "  caBundles,",
+    "  caBundleEntries,",
+    "  fileTypeBreakdown,",
+    "  sandboxEnv,",
     "  opportunityMetadata,",
     "  diskAccounting: {",
     "    apparentBytes: diskBytes,",
@@ -504,8 +537,9 @@ export function buildPypiProbeScript(
     "  exit 3",
     "fi",
     "",
-    'PKG_NAME="$PKG_NAME" INSTALL_MS="$INSTALL_MS" STRACE_LOG="$STRACE_LOG" DNS_LOG="$DNS_LOG" ERR_LOG="$ERR_LOG" "$VENV_DIR/bin/python" - <<\'PY_EOF\'',
-    "import importlib, importlib.metadata, json, os, pathlib, re, sysconfig, time",
+    'if [ "$USE_UV" = "1" ]; then INSTALLER_VER="$(uv --version 2>/dev/null || echo uv)"; else INSTALLER_VER="$("$VENV_DIR/bin/pip" --version 2>/dev/null | awk \'{print $1" "$2}\' || echo pip)"; fi',
+    'PKG_NAME="$PKG_NAME" INSTALLER_VER="$INSTALLER_VER" INSTALL_MS="$INSTALL_MS" STRACE_LOG="$STRACE_LOG" DNS_LOG="$DNS_LOG" ERR_LOG="$ERR_LOG" "$VENV_DIR/bin/python" - <<\'PY_EOF\'',
+    "import hashlib, importlib, importlib.metadata, json, os, pathlib, platform, re, sysconfig, time",
     "",
     "def mark_walk_incomplete(_error):",
     "    global allocation_complete",
@@ -616,8 +650,9 @@ export function buildPypiProbeScript(
     "        if len(seen) >= 20:",
     "            break",
     "",
-    "ca_bundle_names = {'cacert.pem', 'cacerts.pem', 'ca-bundle.crt', 'ca-certificates.crt', 'ca-bundle.pem', 'roots.pem', 'root_certs.pem', 'cert.pem', 'certs.pem'}",
-    "ca_bundles = []",
+    "ca_bundle_names = {'cacert.pem', 'cacerts.pem', 'ca-bundle.crt', 'ca-certificates.crt', 'ca-bundle.pem', 'roots.pem', 'root_certs.pem', 'cert.pem', 'certs.pem', 'cacerts'}",
+    "ca_bundle_map = {}",
+    "ftb = {'runtimeBytes': 0, 'sourceAndTestsBytes': 0, 'typesBytes': 0, 'otherBytes': 0}",
     "sp_root = pathlib.Path(site_packages)",
     "for root_dir, _, filenames in os.walk(site_packages, followlinks=False):",
     "    for fn in filenames:",
@@ -625,19 +660,45 @@ export function buildPypiProbeScript(
     "        if p.is_symlink():",
     "            continue",
     "        lower = fn.lower()",
-    "        matched = lower in ca_bundle_names",
-    "        if not matched and (lower.endswith('.pem') or lower.endswith('.crt')):",
-    "            try:",
-    "                if p.stat().st_size >= 10000:",
-    "                    txt = p.read_text(encoding='utf-8', errors='ignore')",
+    "        rel = p.relative_to(sp_root).as_posix()",
+    "        try:",
+    "            sz = p.stat().st_size",
+    "        except OSError:",
+    "            sz = 0",
+    "        if lower.endswith('.pyi') or lower == 'py.typed':",
+    "            ftb['typesBytes'] += sz",
+    "        elif '/tests/' in ('/' + rel.lower()) or '/test/' in ('/' + rel.lower()) or lower.startswith('test_') or lower.endswith('_test.py'):",
+    "            ftb['sourceAndTestsBytes'] += sz",
+    "        elif lower.endswith(('.py', '.pyc', '.so', '.pyd')):",
+    "            ftb['runtimeBytes'] += sz",
+    "        else:",
+    "            ftb['otherBytes'] += sz",
+    "        if len(ca_bundle_map) < 10:",
+    "            matched = lower in ca_bundle_names",
+    "            raw_bytes = None",
+    "            if not matched and (lower.endswith('.pem') or lower.endswith('.crt')) and sz >= 10000:",
+    "                try:",
+    "                    raw_bytes = p.read_bytes()",
+    "                    txt = raw_bytes.decode('utf-8', errors='ignore')",
     "                    first = txt.find('-----BEGIN CERTIFICATE-----')",
     "                    if first != -1 and txt.find('-----BEGIN CERTIFICATE-----', first + 27) != -1:",
     "                        matched = True",
-    "            except OSError:",
-    "                pass",
-    "        if matched:",
-    "            ca_bundles.append(p.relative_to(sp_root).as_posix())",
-    "ca_bundles = sorted(set(ca_bundles))[:10]",
+    "                except OSError:",
+    "                    pass",
+    "            if matched:",
+    "                try:",
+    "                    data = raw_bytes if raw_bytes is not None else p.read_bytes()",
+    "                    ca_bundle_map[rel] = hashlib.sha256(data).hexdigest()",
+    "                except OSError:",
+    "                    pass",
+    "ca_bundles = sorted(ca_bundle_map.keys())[:10]",
+    "ca_bundle_entries = [{'path': k, 'sha256': ca_bundle_map[k]} for k in ca_bundles]",
+    "sandbox_env = {",
+    "    'os': platform.system().lower(),",
+    "    'arch': platform.machine(),",
+    "    'runtime': 'python ' + platform.python_version(),",
+    "    'installer': os.environ.get('INSTALLER_VER', 'pip'),",
+    "}",
     "",
     "payload = {",
     '    "resolvedVersion": resolved_version,',
@@ -650,6 +711,9 @@ export function buildPypiProbeScript(
     '    "installHooks": hooks,',
     '    "egressHosts": sorted(seen),',
     '    "caBundles": ca_bundles,',
+    '    "caBundleEntries": ca_bundle_entries,',
+    '    "fileTypeBreakdown": ftb,',
+    '    "sandboxEnv": sandbox_env,',
     '    "diskAccounting": {',
     '        "apparentBytes": disk_bytes,',
     '        "allocatedBytes": disk_allocated_bytes,',
@@ -907,6 +971,54 @@ export function parseProbeOutput(
     )
   ).slice(0, MAX_CA_BUNDLES);
 
+  const rawCaEntries = Array.isArray(parsed.caBundleEntries) ? parsed.caBundleEntries : [];
+  const caBundleSeen = new Set<string>();
+  const caBundleEntries: CaBundleEntry[] = [];
+  for (const item of rawCaEntries) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const pathVal =
+      typeof rec.path === "string"
+        ? rec.path.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, CA_BUNDLE_PATH_MAX)
+        : "";
+    const shaVal = typeof rec.sha256 === "string" ? rec.sha256.trim().toLowerCase() : "";
+    if (!pathVal || !/^[0-9a-f]{64}$/.test(shaVal) || caBundleSeen.has(pathVal)) continue;
+    caBundleSeen.add(pathVal);
+    caBundleEntries.push({ path: pathVal, sha256: shaVal });
+    if (caBundleEntries.length >= MAX_CA_BUNDLES) break;
+  }
+
+  let fileTypeBreakdown: FileTypeBreakdown | undefined;
+  if (parsed.fileTypeBreakdown && typeof parsed.fileTypeBreakdown === "object") {
+    const ftb = parsed.fileTypeBreakdown as Record<string, unknown>;
+    const runtimeBytes = safeNonNegativeSafeInteger(ftb.runtimeBytes);
+    const sourceAndTestsBytes = safeNonNegativeSafeInteger(ftb.sourceAndTestsBytes);
+    const typesBytes = safeNonNegativeSafeInteger(ftb.typesBytes);
+    const otherBytes = safeNonNegativeSafeInteger(ftb.otherBytes);
+    if (
+      runtimeBytes !== null &&
+      sourceAndTestsBytes !== null &&
+      typesBytes !== null &&
+      otherBytes !== null
+    ) {
+      fileTypeBreakdown = { runtimeBytes, sourceAndTestsBytes, typesBytes, otherBytes };
+    }
+  }
+
+  let sandboxEnv: SandboxEnvironment | undefined;
+  if (parsed.sandboxEnv && typeof parsed.sandboxEnv === "object") {
+    const envObj = parsed.sandboxEnv as Record<string, unknown>;
+    const cleanEnvStr = (v: unknown) =>
+      typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 48) : "";
+    const os = cleanEnvStr(envObj.os);
+    const arch = cleanEnvStr(envObj.arch);
+    const runtime = cleanEnvStr(envObj.runtime);
+    const installer = cleanEnvStr(envObj.installer);
+    if (os && arch && runtime && installer) {
+      sandboxEnv = { os, arch, runtime, installer };
+    }
+  }
+
   const opportunityMetadata = parseOpportunityMetadata(parsed.opportunityMetadata);
   const diskAccounting = parseDiskAccounting(parsed.diskAccounting);
   return {
@@ -924,6 +1036,9 @@ export function parseProbeOutput(
     egressHosts,
     hookNetwork: parseHookNetwork(parsed.hookEvents, installHooks),
     ...(caBundles.length > 0 ? { caBundles } : {}),
+    ...(caBundleEntries.length > 0 ? { caBundleEntries } : {}),
+    ...(fileTypeBreakdown ? { fileTypeBreakdown } : {}),
+    ...(sandboxEnv ? { sandboxEnv } : {}),
     ...(opportunityMetadata ? { opportunityMetadata } : {}),
     ...(diskAccounting ? { diskAccounting } : {}),
   };
