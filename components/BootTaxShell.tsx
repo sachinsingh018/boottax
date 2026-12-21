@@ -149,9 +149,9 @@ export function BootTaxShell({
     if (window.location.hash !== target) {
       window.history.pushState(null, "", target);
     }
-    if (tab === "profiler") focusProfiler();
-    else window.scrollTo({ top: 0 });
-  }, [focusProfiler]);
+    // Navbar switches keep the header visible. Direct #profiler links focus the input.
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
 
   const hero = (
     <div className="flex max-w-[620px] flex-col gap-2 sm:gap-4">
@@ -276,7 +276,7 @@ export function BootTaxShell({
 
           {activeTab === "explore" && (
             <section id="explore" aria-label="Explore">
-              <ExploreTab data={exploreData} />
+              <ExploreTab data={exploreData} enableRuntime={enableRuntime} enableOptimizer={enableOptimizer} />
             </section>
           )}
 

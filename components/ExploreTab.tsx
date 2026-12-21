@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { matchesQuickFilter, relativeTime, type QuickFilter } from "@/lib/explore-discovery";
+import { getRuntimeProfile } from "@/lib/runtime-allowlist";
+import { getReviewedOptimization, OPT_BASELINE_MAX_AGE_MS } from "@/lib/optimization-eligibility";
 import type { Receipt } from "@/lib/types";
 import {
   buildExploreData, mergeRuns, nextExploreOffset, EXPLORE_PAGE_SIZE, EXPLORE_FEED_LIMIT,
-  buildExploreInsights,
   type ExploreData,
   type ExploreRow,
 } from "@/lib/explore";
@@ -77,7 +79,25 @@ function filterAndSortRows(
   });
 }
 
-export function ExploreTab({ data }: { data: ExploreData }) {
+const filters: [QuickFilter, string][] = [
+  ["all", "All packages"], ["heavy", "10 MB+"], ["hooks", "Has hooks"],
+  ["zero", "Zero dependencies"], ["mcp", "MCP packages"],
+];
+
+const pairs = [
+  ["zod", "valibot"], ["axios", "ofetch"], ["moment", "date-fns"],
+  ["@modelcontextprotocol/server-filesystem", "@playwright/mcp"],
+];
+
+export function ExploreTab({ data, enableRuntime, enableOptimizer }: {
+  data: ExploreData; enableRuntime?: boolean; enableOptimizer?: boolean;
+}) {
+  const [quick, setQuick] = useState<QuickFilter>("all");
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [query, setQuery] = useState("");
   const [ecosystem, setEcosystem] = useState<EcosystemFilter>("all");
   const [sortKey, setSortKey] = useState<SortKey>("disk");
@@ -89,20 +109,26 @@ export function ExploreTab({ data }: { data: ExploreData }) {
   const [loadError, setLoadError] = useState("");
   const [feedEnded, setFeedEnded] = useState(data.windowCount < data.windowLimit);
   const latest = useMemo(() => mergeRuns(runs, true), [runs]);
-  const insights = useMemo(
-    () => buildExploreInsights(latest),
-    [latest]
-  );
+  const fresh = (row: ExploreRow) => {
+    const age = now - Date.parse(row.createdAt);
+    return age >= 0 && age < OPT_BASELINE_MAX_AGE_MS;
+  };
+  const npm = new Map(latest.filter(row => row.ecosystem === "npm" && fresh(row)).map(row => [row.pkg, row]));
+  const comparisons = pairs.filter(([a, b]) => npm.has(a) && npm.has(b))
+    .map(([a, b]) => ({ a, b, href: "/compare/" + encodeURIComponent(a) + "/vs/" + encodeURIComponent(b) }));
+  const largest = latest.reduce((a, b) => a.diskBytes >= b.diskBytes ? a : b, latest[0]);
+  const most = latest.reduce((a, b) => a.depCount >= b.depCount ? a : b, latest[0]);
+  const hooks = latest.filter(row => matchesQuickFilter(row, "hooks")).length;
   const shownRows = useMemo(
     () =>
       filterAndSortRows(
-        latest,
+        latest.filter(row => matchesQuickFilter(row, quick)),
         query,
         ecosystem,
         sortKey,
         sortDirection
       ),
-    [latest, query, ecosystem, sortKey, sortDirection]
+    [latest, quick, query, ecosystem, sortKey, sortDirection]
   );
   const loadMore = async () => {
     if (loadingMore || feedEnded) return;
@@ -138,7 +164,7 @@ export function ExploreTab({ data }: { data: ExploreData }) {
             Explore
           </p>
           <h1 className="text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
-            Package explorer
+            Explore what packages really cost.
           </h1>
         </header>
         <div
@@ -153,7 +179,7 @@ export function ExploreTab({ data }: { data: ExploreData }) {
   }
 
   const hasRows = latest.length > 0;
-  const filtersActive = query.trim().length > 0 || ecosystem !== "all";
+  const filtersActive = quick !== "all" || query.trim().length > 0 || ecosystem !== "all";
   const sortDirectionLabel =
     sortDirection === "desc" ? "Descending" : "Ascending";
 
@@ -164,10 +190,10 @@ export function ExploreTab({ data }: { data: ExploreData }) {
           Explore
         </p>
         <h1 className="text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
-          Package explorer
+          Explore what packages really cost.
         </h1>
         <p className="text-sm leading-relaxed text-zinc-300">
-          Live clean-room receipts from developers testing packages on BootTax. {latest.length} ranked packages · {runs.length} recent runs (latest complete measurement per package; up to {EXPLORE_FEED_LIMIT} retained in this feed).
+          Browse installed sizes, dependencies and scripts from isolated Linux runs. {latest.length} ranked packages · {runs.length} runs loaded.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {[false, true].map(showRuns => (
@@ -194,7 +220,7 @@ export function ExploreTab({ data }: { data: ExploreData }) {
                 <Link href={`/r/${row.id}`} prefetch={false} className="flex items-center justify-between gap-3 p-4 hover:bg-zinc-900">
                   <div className="min-w-0">
                     <p className="break-all font-mono text-sm text-zinc-100">{row.pkg}{row.ecosystem === "npm" ? "@" : "=="}{row.resolvedVersion}</p>
-                    <p className="mt-1 text-xs text-zinc-400">{row.ecosystem} · {row.createdAt.slice(0, 16).replace("T", " ")} UTC</p>
+                    <p className="mt-1 text-xs text-zinc-400">{row.ecosystem} · <time dateTime={row.createdAt} title={row.createdAt}>{relativeTime(row.createdAt, now)}</time></p>
                   </div>
                   <span className="shrink-0 font-mono text-xs text-amber-300">{row.estimate ? "Estimate" : formatBytes(row.diskBytes)} ↗</span>
                 </Link>
@@ -216,30 +242,35 @@ export function ExploreTab({ data }: { data: ExploreData }) {
         </div>
       ) : (
         <>
-          {insights.length > 0 && (
-            <details
-              aria-labelledby="explore-insights-heading"
-              className="flex flex-col gap-3"
-            >
-              <summary
-                id="explore-insights-heading"
-                className="font-mono text-xs uppercase tracking-widest text-zinc-300"
-              >
-                Highlights from these measurements
-              </summary>
-              <ul className="grid gap-2 md:grid-cols-2">
-                {insights.map((insight) => (
-                  <li
-                    key={insight}
-                    className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-3.5 py-3 text-sm leading-relaxed text-zinc-200"
-                  >
-                    {insight}
-                  </li>
-                ))}
-              </ul>
-            </details>
+          <div aria-label="Highlights from loaded measurements" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {([[largest, "Heaviest install", formatBytes(largest.diskBytes)], [most, "Most dependencies", most.depCount]] as const).map(([row, label, value]) => (
+              <Link key={label} href={"/r/" + row.id} prefetch={false}
+                className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 hover:border-amber-400/60">
+                <span className="font-mono text-[11px] uppercase text-zinc-400">{label}</span>
+                <strong className="block text-lg text-zinc-50">{value}</strong>
+                <span className="block truncate font-mono text-xs text-amber-300">{row.pkg} ↗</span>
+              </Link>
+            ))}
+            <button type="button" disabled={!hooks} onClick={() => {
+              setQuick("hooks"); setQuery(""); setEcosystem("all");
+              document.getElementById("explore-leaderboard-heading")?.scrollIntoView();
+            }} className="col-span-2 flex flex-wrap items-center justify-between gap-1 rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 text-left enabled:hover:border-amber-400/60 sm:col-span-1 sm:block">
+              <span className="font-mono text-[11px] uppercase text-zinc-400">Packages with hooks</span>
+              <strong className="block text-lg text-zinc-50">{hooks}</strong>
+              {hooks > 0 && <span className="font-mono text-xs text-amber-300">Inspect scripts ↓</span>}
+            </button>
+          </div>
+          {comparisons.length > 0 && (
+            <nav aria-label="Compare recent npm installs" className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs uppercase tracking-widest text-zinc-400">Compare latest</span>
+              {comparisons.map(({a, b, href}) => (
+                <Link key={a} prefetch={false} href={href}
+                  className="inline-flex min-h-11 items-center rounded-md border border-zinc-700 px-3 font-mono text-xs text-amber-200 hover:border-amber-400/60">
+                  {a.startsWith("@") ? "Filesystem vs Playwright" : a + " vs " + b} ↗
+                </Link>
+              ))}
+            </nav>
           )}
-
           <section
             aria-labelledby="explore-leaderboard-heading"
             className="flex flex-col gap-3"
@@ -257,6 +288,14 @@ export function ExploreTab({ data }: { data: ExploreData }) {
             </div>
 
             <div className="flex flex-col gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
+              <div role="group" aria-label="Quick filters" className="flex flex-wrap gap-1.5">
+                {filters.map(([key, label]) => (
+                  <button key={key} type="button" aria-pressed={quick === key} onClick={() => setQuick(key)}
+                    className="min-h-11 rounded-md border border-zinc-700 px-2.5 font-mono text-xs text-zinc-300 hover:border-amber-400/60 aria-pressed:border-amber-400/50 aria-pressed:bg-amber-400/10 aria-pressed:text-amber-300">
+                    {label}
+                  </button>
+                ))}
+              </div>
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <label
@@ -369,6 +408,7 @@ export function ExploreTab({ data }: { data: ExploreData }) {
                   <button
                     type="button"
                     onClick={() => {
+                      setQuick("all");
                       setQuery("");
                       setEcosystem("all");
                     }}
@@ -384,6 +424,14 @@ export function ExploreTab({ data }: { data: ExploreData }) {
                 className="flex flex-col gap-2"
               >
                 {shownRows.map((row, index) => {
+                  const eligible = row.ecosystem === "npm" && fresh(row);
+                  const pair = eligible && comparisons.find(({a,b}) => a === row.pkg || b === row.pkg);
+                  const action = row.hookCount
+                    ? ["hooks", "Inspect hooks"]
+                    : eligible && enableRuntime && getRuntimeProfile(row.pkg)
+                      ? ["runtime", "MCP context"]
+                      : eligible && enableOptimizer && getReviewedOptimization(row.ecosystem, row.pkg)?.verifiedVersions.includes(row.resolvedVersion)
+                        ? ["optimize", "Optimize"] : null;
                   const pct = Math.max(
                     2,
                     Math.round((row.diskBytes / maxDisk) * 100)
@@ -415,11 +463,18 @@ export function ExploreTab({ data }: { data: ExploreData }) {
                               <span>{row.createdAt.slice(0, 10)}</span>
                               <span aria-hidden="true">·</span>
                               <Link
-                                href={`/r/${row.id}`}
+                                prefetch={false} href={`/r/${row.id}`}
                                 className="break-all text-amber-300 underline decoration-amber-400/50 underline-offset-2 hover:text-amber-200"
                               >
-                                Receipt #{row.id} ↗
+                                View receipt ↗
                               </Link>
+                              {action ? (
+                                <Link prefetch={false} href={"/r/" + row.id + "#" + action[0]}
+                                  className="text-amber-200 underline underline-offset-2">{action[1]} ↗</Link>
+                              ) : pair ? (
+                                <Link prefetch={false} href={pair.href} className="text-amber-200 underline underline-offset-2">Compare latest ↗</Link>
+                              ) : null}
+                              <span className="text-zinc-400">#{row.id}</span>
                             </div>
                           </div>
                         </div>
@@ -500,65 +555,6 @@ export function ExploreTab({ data }: { data: ExploreData }) {
         </button>
       )}
 
-      <section
-        aria-labelledby="explore-compare-heading"
-        className="flex flex-col gap-3"
-      >
-        <h2
-          id="explore-compare-heading"
-          className="font-mono text-xs uppercase tracking-widest text-zinc-300"
-        >
-          Curated comparisons and prior links
-        </h2>
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
-            <h3 className="font-mono text-[10px] uppercase tracking-widest text-amber-300">
-              Reviewed pairs
-            </h3>
-            {data.comparisons.length === 0 ? (
-              <p className="mt-2 text-sm text-zinc-400">
-                No curated comparisons loaded.
-              </p>
-            ) : (
-              <ul className="mt-3 flex flex-col gap-3">
-                {data.comparisons.map((comparison) => (
-                  <li key={comparison.id} className="min-w-0">
-                    <Link
-                      href={comparison.href}
-                      className="break-words font-mono text-sm font-semibold text-zinc-100 underline decoration-amber-400/60 underline-offset-4 hover:text-amber-200"
-                    >
-                      {comparison.label}
-                    </Link>
-                    <p className="mt-1 text-xs text-zinc-300">
-                      {comparison.category} — {comparison.caveat}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
-            <h3 className="font-mono text-[10px] uppercase tracking-widest text-amber-300">
-              Existing comparison URLs
-            </h3>
-            <ul className="mt-3 flex flex-col gap-2">
-              {data.priorComparisonLinks.map((link) => (
-                <li key={link.href} className="min-w-0">
-                  <Link
-                    href={link.href}
-                    className="break-words font-mono text-xs text-zinc-200 underline decoration-zinc-600 underline-offset-4 hover:text-amber-200"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-zinc-400">
-              Comparison links open cached side-by-side receipts.
-            </p>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

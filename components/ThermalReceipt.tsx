@@ -132,7 +132,7 @@ export function ThermalReceipt({
   provenance = "saved",
   retrievalMs = null,
   animate = false,
-  feature,
+  feature: guidedFeature,
   reopenAdvice,
   afterSummary,
   enableOptimizer = false,
@@ -143,6 +143,15 @@ export function ThermalReceipt({
 }: ThermalReceiptProps) {
   const group = useId();
   const canOptimize = enableOptimizer && receipt.ecosystem === "npm" && receipt.status === "MEASURED";
+  const [linkedFeature, setLinkedFeature] = useState<ThermalReceiptProps["feature"]>();
+  useEffect(() => {
+    if (!window.location.pathname.startsWith("/r/")) return;
+    const hash = window.location.hash;
+    if (hash === "#hooks") setLinkedFeature("hooks");
+    if (hash === "#runtime" && enableRuntime) setLinkedFeature("runtime");
+    if (hash === "#optimize" && canOptimize) setLinkedFeature("optimize");
+  }, [receipt.id, enableRuntime, canOptimize]);
+  const feature = guidedFeature ?? linkedFeature;
   const paper = useRef<HTMLElement>(null);
   const adviceDetailsRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -743,6 +752,7 @@ export function ThermalReceipt({
             (enableOptimizer && receipt.ecosystem === "npm")) ? (
           <>
             <LighterSection
+              preferOptimizer={feature === "optimize"}
               receipt={receipt}
               enableOptimizer={enableOptimizer}
               enablePypi={enablePypi}
